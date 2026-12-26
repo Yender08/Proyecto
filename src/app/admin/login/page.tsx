@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
+import BrandMark from "@/components/BrandMark";
+import { ErrorText, Field, buttonClass, inputClass } from "@/components/ui";
+import { ArrowLeftIcon } from "@/components/icons";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -30,51 +34,54 @@ export default function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-100 px-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-sm border border-slate-200"
-      >
-        <div className="mb-6 text-center">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 text-white font-bold">
-            MM
-          </span>
-          <h1 className="mt-3 text-lg font-bold text-slate-900">Panel de operación</h1>
-          <p className="text-xs text-slate-500">Muévete Maracaibo — gestión de movilidad</p>
-        </div>
+    <div className="flex min-h-dvh items-center justify-center bg-brand-950 px-4 py-10">
+      <div className="w-full max-w-sm">
+        <form onSubmit={handleSubmit} className="space-y-5 rounded-xl bg-white p-6 shadow-xl sm:p-8">
+          <div>
+            <BrandMark className="h-11 w-11" />
+            <h1 className="mt-5 text-2xl font-semibold tracking-tight text-slate-900">
+              Panel de operación
+            </h1>
+            <p className="mt-1 text-sm text-slate-600">Muévete Maracaibo, gestión de movilidad</p>
+          </div>
 
-        <label className="block text-xs font-semibold uppercase text-slate-500">
-          Correo
-        </label>
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-          className="mt-1 mb-4 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
+          <Field label="Correo">
+            <input
+              type="email"
+              autoComplete="username"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+              className={inputClass}
+            />
+          </Field>
 
-        <label className="block text-xs font-semibold uppercase text-slate-500">
-          Contraseña
-        </label>
-        <input
-          type="password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          className="mt-1 mb-2 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-        />
+          <Field label="Contraseña">
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+              className={inputClass}
+            />
+          </Field>
 
-        {error && <p className="mb-3 text-xs text-red-600">{error}</p>}
+          {error && <ErrorText>{error}</ErrorText>}
 
-        <button
-          type="submit"
-          disabled={loading}
-          className="w-full rounded-lg bg-slate-900 text-white text-sm font-medium py-2.5 hover:bg-slate-700 disabled:opacity-60"
+          <button type="submit" disabled={loading} className={buttonClass("primary", "md", "w-full")}>
+            {loading ? "Ingresando…" : "Ingresar"}
+          </button>
+        </form>
+
+        <Link
+          href="/"
+          className="mt-6 flex items-center justify-center gap-1.5 text-sm font-medium text-brand-100 hover:text-white"
         >
-          {loading ? "Ingresando…" : "Ingresar"}
-        </button>
-      </form>
+          <ArrowLeftIcon size={16} />
+          Volver al planificador
+        </Link>
+      </div>
     </div>
   );
 }

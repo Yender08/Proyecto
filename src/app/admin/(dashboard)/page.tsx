@@ -1,5 +1,7 @@
 import { prisma } from "@/lib/db";
 import StatCard from "@/components/StatCard";
+import { Card, PageHeader } from "@/components/ui";
+import { AlertIcon, BusIcon, OffIcon, RouteIcon, StopIcon, WrenchIcon } from "@/components/icons";
 import LazyMap from "@/components/LazyMap";
 import type { RouteDTO } from "@/lib/types";
 import type { Point } from "@/lib/geo";
@@ -35,27 +37,44 @@ export default async function AdminDashboardPage() {
   }));
 
   return (
-    <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-slate-900">Panel general</h1>
-        <p className="text-sm text-slate-500">
-          Cobertura de la red y estado operativo de la flota registrada.
-        </p>
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <PageHeader
+        title="Panel general"
+        description="Cobertura de la red y estado operativo de la flota registrada."
+      />
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 xl:grid-cols-6">
+        <StatCard
+          label="Unidades activas"
+          value={activeVehicles}
+          icon={<BusIcon />}
+          tone="success"
+        />
+        <StatCard
+          label="En mantenimiento"
+          value={maintenanceVehicles}
+          icon={<WrenchIcon />}
+          tone="warning"
+        />
+        <StatCard
+          label="Fuera de servicio"
+          value={outOfServiceVehicles}
+          icon={<OffIcon />}
+          tone="danger"
+        />
+        <StatCard
+          label="Incidencias abiertas"
+          value={openIncidents}
+          icon={<AlertIcon />}
+          tone="warning"
+        />
+        <StatCard label="Rutas activas" value={routeCount} icon={<RouteIcon />} />
+        <StatCard label="Paradas registradas" value={stops.length} icon={<StopIcon />} />
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatCard label="Unidades activas" value={activeVehicles} tone="success" />
-        <StatCard label="En mantenimiento" value={maintenanceVehicles} tone="warning" />
-        <StatCard label="Fuera de servicio" value={outOfServiceVehicles} tone="danger" />
-        <StatCard label="Incidencias abiertas" value={openIncidents} tone="warning" />
-        <StatCard label="Rutas activas" value={routeCount} />
-        <StatCard label="Paradas registradas" value={stops.length} />
-      </div>
-
-      <div>
-        <h2 className="text-sm font-semibold text-slate-700 mb-2">Red de rutas registrada</h2>
+      <Card title="Red de rutas registrada">
         <LazyMap routes={routeDTOs} stops={stops} heightClassName="h-[55vh]" />
-      </div>
+      </Card>
     </div>
   );
 }

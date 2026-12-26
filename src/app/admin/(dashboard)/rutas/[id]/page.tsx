@@ -2,8 +2,11 @@
 
 import { useEffect, useState, use as usePromise } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import LazyAdminMap from "@/components/LazyAdminMap";
 import LiveRecordControls from "@/components/LiveRecordControls";
+import { Card, ErrorText, Field, PageHeader, buttonClass, inputClass } from "@/components/ui";
+import { ArrowLeftIcon } from "@/components/icons";
 import { useLiveTrack } from "@/lib/useLiveTrack";
 import { polylineLengthMeters, type Point } from "@/lib/geo";
 import { snapPathToRoads } from "@/lib/snapToRoad";
@@ -45,7 +48,9 @@ export default function EditarRutaPage({ params }: { params: Promise<{ id: strin
     const result = await snapPathToRoads(draftPath);
     setSnapping(false);
     if (!result) {
-      setError("No se pudo ajustar el trazado a las calles. Intenta de nuevo o guarda el trazado dibujado.");
+      setError(
+        "No se pudo ajustar el trazado a las calles. Intenta de nuevo o guarda el trazado dibujado.",
+      );
       return;
     }
     setDraftPath(result.path);
@@ -140,249 +145,263 @@ export default function EditarRutaPage({ params }: { params: Promise<{ id: strin
     router.push("/admin/rutas");
   }
 
-  if (loading) return <div className="p-6 text-slate-500">Cargando…</div>;
-  if (!route) return <div className="p-6 text-slate-500">Ruta no encontrada.</div>;
+  if (loading) return <div className="p-8 text-sm text-slate-600">Cargando…</div>;
+  if (!route) return <div className="p-8 text-sm text-slate-600">Ruta no encontrada.</div>;
 
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="h-3 w-3 rounded-full" style={{ backgroundColor: route.color }} />
-            <h1 className="text-xl font-bold text-slate-900">
-              {route.code} · {route.name}
-            </h1>
-          </div>
-          <p className="text-sm text-slate-500">
-            {route.stops.length} {route.stops.length === 1 ? "parada registrada" : "paradas registradas"}
-          </p>
-        </div>
-        <button
-          onClick={deleteRoute}
-          className="rounded-lg border border-red-300 text-red-600 text-xs font-medium px-3 py-1.5 hover:bg-red-50"
-        >
-          Eliminar ruta
-        </button>
-      </div>
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <Link
+        href="/admin/rutas"
+        className="focus-ring inline-flex items-center gap-1.5 rounded text-sm font-medium text-brand-700 hover:text-brand-900"
+      >
+        <ArrowLeftIcon size={16} />
+        Rutas
+      </Link>
+      <PageHeader
+        title={
+          <span className="flex items-center gap-2.5">
+            <span
+              className="h-3.5 w-3.5 shrink-0 rounded-full"
+              style={{ backgroundColor: route.color }}
+            />
+            {route.code} · {route.name}
+          </span>
+        }
+        description={`${route.stops.length} ${
+          route.stops.length === 1 ? "parada registrada" : "paradas registradas"
+        }`}
+        actions={
+          <button onClick={deleteRoute} className={buttonClass("danger")}>
+            Eliminar ruta
+          </button>
+        }
+      />
 
-      <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
+      <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className="space-y-5">
-          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-            <h2 className="text-xs font-semibold uppercase text-slate-500">Datos generales</h2>
-            <div>
-              <label className="text-xs text-slate-500">Nombre</label>
-              <input
-                value={route.name}
-                onChange={(e) => setRoute({ ...route, name: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-              />
-            </div>
-            <div>
-              <label className="text-xs text-slate-500">Descripción</label>
-              <textarea
-                value={route.description ?? ""}
-                onChange={(e) => setRoute({ ...route, description: e.target.value })}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-                rows={2}
-              />
-            </div>
-            <div>
-              <label className="text-xs text-slate-500">Velocidad promedio (km/h)</label>
-              <input
-                type="number"
-                value={route.avgSpeedKmh}
-                onChange={(e) => setRoute({ ...route, avgSpeedKmh: Number(e.target.value) })}
-                className="mt-1 w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-              />
-            </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={route.active}
-                onChange={(e) => setRoute({ ...route, active: e.target.checked })}
-              />
-              Ruta activa (visible al público)
-            </label>
-            <button
-              onClick={saveMeta}
-              disabled={saving}
-              className="w-full rounded-lg bg-slate-900 text-white text-xs font-medium py-2 hover:bg-slate-700 disabled:opacity-60"
-            >
-              Guardar datos
-            </button>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-            <h2 className="text-xs font-semibold uppercase text-slate-500">Trazado</h2>
-            {mode !== "draw-path" ? (
-              <button
-                onClick={() => {
-                  setMode("draw-path");
-                  setDraftPath(route.path);
-                }}
-                className="w-full rounded-lg border border-slate-300 text-xs font-medium py-2 hover:bg-slate-50"
-              >
-                Redibujar trazado
-              </button>
-            ) : (
-              <div className="space-y-2">
-                <p className="text-xs text-slate-500">
-                  Haz clic en el mapa para agregar puntos. {draftPath.length} puntos.
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setDraftPath((p) => p.slice(0, -1))}
-                    disabled={liveTrack.recording}
-                    className="flex-1 rounded-lg border border-slate-300 text-xs py-1.5 hover:bg-slate-50 disabled:opacity-50"
-                  >
-                    Deshacer
-                  </button>
-                  <button
-                    onClick={() => setDraftPath([])}
-                    disabled={liveTrack.recording}
-                    className="flex-1 rounded-lg border border-slate-300 text-xs py-1.5 hover:bg-slate-50 disabled:opacity-50"
-                  >
-                    Limpiar
-                  </button>
-                </div>
-
-                <button
-                  onClick={snapToRoads}
-                  disabled={draftPath.length < 2 || liveTrack.recording || snapping}
-                  className="w-full rounded-lg border border-blue-300 text-blue-700 text-xs font-medium py-2 hover:bg-blue-50 disabled:opacity-50"
-                >
-                  {snapping ? "Ajustando al trazado real…" : "Ajustar a las calles"}
-                </button>
-
-                <LiveRecordControls
-                  recording={liveTrack.recording}
-                  error={liveTrack.error}
-                  accuracyMeters={liveTrack.accuracyMeters}
-                  distanceMeters={polylineLengthMeters(draftPath)}
-                  pointCount={draftPath.length}
-                  onStart={liveTrack.start}
-                  onStop={liveTrack.stop}
+          <Card title="Datos generales">
+            <div className="space-y-4">
+              <Field label="Nombre">
+                <input
+                  value={route.name}
+                  onChange={(e) => setRoute({ ...route, name: e.target.value })}
+                  className={inputClass}
                 />
-
-                <div className="flex gap-2">
-                  <button
-                    onClick={savePath}
-                    disabled={saving || liveTrack.recording}
-                    className="flex-1 rounded-lg bg-blue-600 text-white text-xs font-medium py-2 hover:bg-blue-700 disabled:opacity-60"
-                  >
-                    Guardar trazado
-                  </button>
-                  <button
-                    onClick={() => {
-                      liveTrack.stop();
-                      setMode("view");
-                      setDraftPath(route.path);
-                    }}
-                    className="flex-1 rounded-lg border border-slate-300 text-xs py-2 hover:bg-slate-50"
-                  >
-                    Cancelar
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-            <h2 className="text-xs font-semibold uppercase text-slate-500">Paradas</h2>
-            {mode !== "add-stop" ? (
+              </Field>
+              <Field label="Descripción">
+                <textarea
+                  value={route.description ?? ""}
+                  onChange={(e) => setRoute({ ...route, description: e.target.value })}
+                  className={inputClass}
+                  rows={2}
+                />
+              </Field>
+              <Field label="Velocidad promedio (km/h)">
+                <input
+                  type="number"
+                  value={route.avgSpeedKmh}
+                  onChange={(e) => setRoute({ ...route, avgSpeedKmh: Number(e.target.value) })}
+                  className={inputClass}
+                />
+              </Field>
+              <label className="flex items-center gap-2.5 text-sm text-slate-700">
+                <input
+                  type="checkbox"
+                  className="focus-ring h-4 w-4 accent-brand-700"
+                  checked={route.active}
+                  onChange={(e) => setRoute({ ...route, active: e.target.checked })}
+                />
+                Ruta activa (visible al público)
+              </label>
               <button
-                onClick={() => setMode("add-stop")}
-                className="w-full rounded-lg border border-slate-300 text-xs font-medium py-2 hover:bg-slate-50"
+                onClick={saveMeta}
+                disabled={saving}
+                className={buttonClass("primary", "md", "w-full")}
               >
-                Agregar parada (clic en el mapa)
+                Guardar datos
               </button>
-            ) : (
-              <div className="space-y-2">
-                {pendingStop ? (
-                  <>
-                    <p className="text-xs text-slate-500">
-                      Nueva parada en {pendingStop[0].toFixed(5)}, {pendingStop[1].toFixed(5)}
-                    </p>
-                    <input
-                      value={stopName}
-                      onChange={(e) => setStopName(e.target.value)}
-                      placeholder="Nombre de la parada"
-                      className="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-sm"
-                      autoFocus
-                    />
-                    <div className="flex gap-2">
-                      <button
-                        onClick={confirmStop}
-                        disabled={saving || !stopName.trim()}
-                        className="flex-1 rounded-lg bg-blue-600 text-white text-xs font-medium py-2 hover:bg-blue-700 disabled:opacity-60"
-                      >
-                        Guardar parada
-                      </button>
-                      <button
-                        onClick={() => setPendingStop(null)}
-                        className="flex-1 rounded-lg border border-slate-300 text-xs py-2 hover:bg-slate-50"
-                      >
-                        Cancelar
-                      </button>
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-xs text-slate-500">Haz clic en el mapa para ubicar la parada.</p>
-                )}
+            </div>
+          </Card>
+
+          <Card title="Trazado">
+            <div className="space-y-4">
+              {mode !== "draw-path" ? (
                 <button
                   onClick={() => {
-                    setMode("view");
-                    setPendingStop(null);
+                    setMode("draw-path");
+                    setDraftPath(route.path);
                   }}
-                  className="w-full rounded-lg border border-slate-300 text-xs py-1.5 hover:bg-slate-50"
+                  className={buttonClass("secondary", "sm", "w-full")}
                 >
-                  Terminar
+                  Redibujar trazado
                 </button>
-              </div>
-            )}
+              ) : (
+                <div className="space-y-2">
+                  <p className="text-xs text-slate-600">
+                    Haz clic en el mapa para agregar puntos. {draftPath.length} puntos.
+                  </p>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setDraftPath((p) => p.slice(0, -1))}
+                      disabled={liveTrack.recording}
+                      className={buttonClass("secondary", "sm", "flex-1")}
+                    >
+                      Deshacer
+                    </button>
+                    <button
+                      onClick={() => setDraftPath([])}
+                      disabled={liveTrack.recording}
+                      className={buttonClass("secondary", "sm", "flex-1")}
+                    >
+                      Limpiar
+                    </button>
+                  </div>
 
-            <ul className="space-y-1 max-h-64 overflow-y-auto">
-              {route.stops.map((s, i) => (
-                <li
-                  key={s.id}
-                  className="flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-slate-50 text-sm"
-                >
-                  <span>
-                    <span className="text-slate-400 text-xs mr-1">{i + 1}.</span>
-                    {s.name}
-                  </span>
                   <button
-                    onClick={() => deleteStop(s.id)}
-                    className="text-xs text-red-600 hover:underline"
+                    onClick={snapToRoads}
+                    disabled={draftPath.length < 2 || liveTrack.recording || snapping}
+                    className={buttonClass("accent", "sm", "w-full")}
                   >
-                    Eliminar
+                    {snapping ? "Ajustando al trazado real…" : "Ajustar a las calles"}
                   </button>
-                </li>
-              ))}
-            </ul>
-          </div>
 
-          {error && <p className="text-xs text-red-600">{error}</p>}
+                  <LiveRecordControls
+                    recording={liveTrack.recording}
+                    error={liveTrack.error}
+                    accuracyMeters={liveTrack.accuracyMeters}
+                    distanceMeters={polylineLengthMeters(draftPath)}
+                    pointCount={draftPath.length}
+                    onStart={liveTrack.start}
+                    onStop={liveTrack.stop}
+                  />
+
+                  <div className="flex gap-2">
+                    <button
+                      onClick={savePath}
+                      disabled={saving || liveTrack.recording}
+                      className={buttonClass("primary", "sm", "flex-1")}
+                    >
+                      Guardar trazado
+                    </button>
+                    <button
+                      onClick={() => {
+                        liveTrack.stop();
+                        setMode("view");
+                        setDraftPath(route.path);
+                      }}
+                      className={buttonClass("secondary", "sm", "flex-1")}
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </Card>
+
+          <Card title="Paradas">
+            <div className="space-y-4">
+              {mode !== "add-stop" ? (
+                <button
+                  onClick={() => setMode("add-stop")}
+                  className={buttonClass("secondary", "sm", "w-full")}
+                >
+                  Agregar parada (clic en el mapa)
+                </button>
+              ) : (
+                <div className="space-y-2">
+                  {pendingStop ? (
+                    <>
+                      <p className="text-xs text-slate-600">
+                        Nueva parada en {pendingStop[0].toFixed(5)}, {pendingStop[1].toFixed(5)}
+                      </p>
+                      <input
+                        value={stopName}
+                        onChange={(e) => setStopName(e.target.value)}
+                        placeholder="Nombre de la parada"
+                        aria-label="Nombre de la parada"
+                        className={inputClass}
+                        autoFocus
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          onClick={confirmStop}
+                          disabled={saving || !stopName.trim()}
+                          className={buttonClass("primary", "sm", "flex-1")}
+                        >
+                          Guardar parada
+                        </button>
+                        <button
+                          onClick={() => setPendingStop(null)}
+                          className={buttonClass("secondary", "sm", "flex-1")}
+                        >
+                          Cancelar
+                        </button>
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-xs text-slate-600">
+                      Haz clic en el mapa para ubicar la parada.
+                    </p>
+                  )}
+                  <button
+                    onClick={() => {
+                      setMode("view");
+                      setPendingStop(null);
+                    }}
+                    className={buttonClass("secondary", "sm", "w-full")}
+                  >
+                    Terminar
+                  </button>
+                </div>
+              )}
+
+              <ul className="space-y-1 max-h-64 overflow-y-auto">
+                {route.stops.map((s, i) => (
+                  <li
+                    key={s.id}
+                    className="flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-slate-50 text-sm"
+                  >
+                    <span>
+                      <span className="mr-1.5 text-xs tabular-nums text-slate-500">{i + 1}.</span>
+                      {s.name}
+                    </span>
+                    <button
+                      onClick={() => deleteStop(s.id)}
+                      className={buttonClass("danger", "sm")}
+                    >
+                      Eliminar
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </Card>
+
+          {error && <ErrorText>{error}</ErrorText>}
         </div>
 
-        <LazyAdminMap
-          path={mode === "draw-path" ? draftPath : route.path}
-          pathColor={route.color}
-          stops={route.stops}
-          center={route.path[Math.floor(route.path.length / 2)]}
-          onMapClick={
-            mode === "draw-path" && !liveTrack.recording
-              ? (p) => setDraftPath((prev) => [...prev, p])
-              : mode === "add-stop"
-                ? (p) => setPendingStop(p)
-                : undefined
-          }
-          livePosition={
-            mode === "draw-path" && liveTrack.recording
-              ? (draftPath[draftPath.length - 1] ?? null)
-              : null
-          }
-        />
+        {/* En móvil el mapa va primero; en escritorio acompaña al desplazarse. */}
+        <div className="order-first lg:sticky lg:top-8 lg:order-none lg:self-start">
+          <LazyAdminMap
+            path={mode === "draw-path" ? draftPath : route.path}
+            pathColor={route.color}
+            stops={route.stops}
+            center={route.path[Math.floor(route.path.length / 2)]}
+            onMapClick={
+              mode === "draw-path" && !liveTrack.recording
+                ? (p) => setDraftPath((prev) => [...prev, p])
+                : mode === "add-stop"
+                  ? (p) => setPendingStop(p)
+                  : undefined
+            }
+            livePosition={
+              mode === "draw-path" && liveTrack.recording
+                ? (draftPath[draftPath.length - 1] ?? null)
+                : null
+            }
+          />
+        </div>
       </div>
     </div>
   );

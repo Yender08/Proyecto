@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { formatDistance } from "@/lib/format";
+import { ErrorText, buttonClass } from "@/components/ui";
 
 function formatElapsed(seconds: number): string {
   const m = Math.floor(seconds / 60);
@@ -42,11 +43,11 @@ export default function LiveRecordControls({
   }, [recording]);
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 space-y-3">
-      <h2 className="text-xs font-semibold uppercase text-slate-500">
+    <div className="space-y-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+      <h2 className="text-xs font-semibold text-slate-900">
         Grabar recorrido en tiempo real
       </h2>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs leading-relaxed text-slate-600">
         Lleva el celular o laptop en la unidad y graba el trazado real mientras recorre la ruta.
       </p>
 
@@ -54,14 +55,14 @@ export default function LiveRecordControls({
         <button
           type="button"
           onClick={onStart}
-          className="w-full rounded-lg bg-red-600 text-white text-xs font-medium py-2 hover:bg-red-700 flex items-center justify-center gap-2"
+          className={buttonClass("record", "sm", "w-full")}
         >
           <span className="h-2.5 w-2.5 rounded-full bg-white" />
           Iniciar grabación en vivo
         </button>
       ) : (
         <div className="space-y-2">
-          <div className="flex items-center justify-between rounded-lg bg-red-50 border border-red-100 px-3 py-2">
+          <div className="flex items-center justify-between rounded-lg bg-red-50 border border-red-200 px-3 py-2">
             <span className="flex items-center gap-2 text-xs font-medium text-red-700">
               <span className="relative flex h-2.5 w-2.5">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-500 opacity-75" />
@@ -71,21 +72,21 @@ export default function LiveRecordControls({
             </span>
             <span className="text-xs text-red-700">{formatDistance(distanceMeters)}</span>
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs tabular-nums text-slate-600">
             {pointCount} puntos capturados
             {accuracyMeters != null && ` · precisión ±${Math.round(accuracyMeters)} m`}
           </p>
           <button
             type="button"
             onClick={onStop}
-            className="w-full rounded-lg bg-slate-900 text-white text-xs font-medium py-2 hover:bg-slate-700"
+            className={buttonClass("secondary", "sm", "w-full")}
           >
             Detener grabación
           </button>
         </div>
       )}
 
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <ErrorText>{error}</ErrorText>}
     </div>
   );
 }

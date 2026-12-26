@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import LazyAdminMap from "@/components/LazyAdminMap";
 import LiveRecordControls from "@/components/LiveRecordControls";
+import { Card, ErrorText, Field, PageHeader, buttonClass, inputClass } from "@/components/ui";
+import { ArrowLeftIcon } from "@/components/icons";
 import { useLiveTrack } from "@/lib/useLiveTrack";
 import { polylineLengthMeters, type Point } from "@/lib/geo";
 import { snapPathToRoads } from "@/lib/snapToRoad";
@@ -43,7 +46,9 @@ export default function NuevaRutaPage() {
     const result = await snapPathToRoads(path);
     setSnapping(false);
     if (!result) {
-      setError("No se pudo ajustar el trazado a las calles. Intenta de nuevo o guarda el trazado dibujado.");
+      setError(
+        "No se pudo ajustar el trazado a las calles. Intenta de nuevo o guarda el trazado dibujado.",
+      );
       return;
     }
     setPath(result.path);
@@ -88,128 +93,134 @@ export default function NuevaRutaPage() {
   }
 
   return (
-    <div className="p-6 space-y-6">
-      <div>
-        <h1 className="text-xl font-bold text-slate-900">Nueva ruta</h1>
-        <p className="text-sm text-slate-500">
-          Haz clic sobre el mapa para ir trazando el recorrido de la ruta, en orden.
-        </p>
-      </div>
+    <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
+      <Link
+        href="/admin/rutas"
+        className="focus-ring inline-flex items-center gap-1.5 rounded text-sm font-medium text-brand-700 hover:text-brand-900"
+      >
+        <ArrowLeftIcon size={16} />
+        Rutas
+      </Link>
+      <PageHeader
+        title="Nueva ruta"
+        description="Haz clic sobre el mapa para ir trazando el recorrido de la ruta, en orden."
+      />
 
-      <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[320px_1fr]">
-        <div className="space-y-3">
-          <div>
-            <label className="text-xs font-semibold text-slate-500">Código</label>
-            <input
-              value={form.code}
-              onChange={(e) => setForm({ ...form, code: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              placeholder="R1"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-slate-500">Nombre</label>
-            <input
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              placeholder="Bella Vista – Centro"
-            />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-slate-500">Descripción</label>
-            <textarea
-              value={form.description}
-              onChange={(e) => setForm({ ...form, description: e.target.value })}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              rows={2}
-            />
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-slate-500">Color</label>
-            <div className="mt-1 flex flex-wrap gap-2">
-              {COLOR_OPTIONS.map((c) => (
-                <button
-                  type="button"
-                  key={c}
-                  onClick={() => setForm({ ...form, color: c })}
-                  className={`h-7 w-7 rounded-full border-2 ${
-                    form.color === c ? "border-slate-900" : "border-transparent"
-                  }`}
-                  style={{ backgroundColor: c }}
-                />
-              ))}
+      <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
+        <Card>
+          <div className="space-y-4">
+            <Field label="Código">
+              <input
+                value={form.code}
+                onChange={(e) => setForm({ ...form, code: e.target.value })}
+                className={inputClass}
+                placeholder="R1"
+              />
+            </Field>
+            <Field label="Nombre">
+              <input
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                className={inputClass}
+                placeholder="Bella Vista – Centro"
+              />
+            </Field>
+            <Field label="Descripción">
+              <textarea
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                className={inputClass}
+                rows={2}
+              />
+            </Field>
+            <fieldset>
+              <legend className="mb-1.5 text-xs font-medium text-slate-700">Color</legend>
+              <div className="flex flex-wrap gap-2.5">
+                {COLOR_OPTIONS.map((c) => (
+                  <button
+                    type="button"
+                    key={c}
+                    onClick={() => setForm({ ...form, color: c })}
+                    aria-label={`Color ${c}`}
+                    aria-pressed={form.color === c}
+                    className={`focus-ring h-7 w-7 rounded-full ${
+                      form.color === c ? "ring-2 ring-slate-900 ring-offset-2" : ""
+                    }`}
+                    style={{ backgroundColor: c }}
+                  />
+                ))}
+              </div>
+            </fieldset>
+            <Field label="Velocidad promedio (km/h)">
+              <input
+                type="number"
+                value={form.avgSpeedKmh}
+                onChange={(e) => setForm({ ...form, avgSpeedKmh: Number(e.target.value) })}
+                className={inputClass}
+              />
+            </Field>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={undoLastPoint}
+                disabled={path.length === 0 || liveTrack.recording}
+                className={buttonClass("secondary", "sm", "flex-1")}
+              >
+                Deshacer punto
+              </button>
+              <button
+                type="button"
+                onClick={() => setPath([])}
+                disabled={path.length === 0 || liveTrack.recording}
+                className={buttonClass("secondary", "sm", "flex-1")}
+              >
+                Limpiar
+              </button>
             </div>
-          </div>
-          <div>
-            <label className="text-xs font-semibold text-slate-500">
-              Velocidad promedio (km/h)
-            </label>
-            <input
-              type="number"
-              value={form.avgSpeedKmh}
-              onChange={(e) => setForm({ ...form, avgSpeedKmh: Number(e.target.value) })}
-              className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            <p className="text-xs text-slate-600">{path.length} puntos trazados</p>
+
+            <button
+              type="button"
+              onClick={snapToRoads}
+              disabled={path.length < 2 || liveTrack.recording || snapping}
+              className={buttonClass("accent", "sm", "w-full")}
+            >
+              {snapping ? "Ajustando al trazado real…" : "Ajustar a las calles"}
+            </button>
+
+            <LiveRecordControls
+              recording={liveTrack.recording}
+              error={liveTrack.error}
+              accuracyMeters={liveTrack.accuracyMeters}
+              distanceMeters={polylineLengthMeters(path)}
+              pointCount={path.length}
+              onStart={liveTrack.start}
+              onStop={liveTrack.stop}
             />
-          </div>
 
-          <div className="flex gap-2 pt-2">
+            {error && <ErrorText>{error}</ErrorText>}
+
             <button
-              type="button"
-              onClick={undoLastPoint}
-              disabled={path.length === 0 || liveTrack.recording}
-              className="flex-1 rounded-lg border border-slate-300 text-xs font-medium py-2 hover:bg-slate-50 disabled:opacity-50"
+              type="submit"
+              disabled={saving}
+              className={buttonClass("primary", "md", "w-full")}
             >
-              Deshacer punto
-            </button>
-            <button
-              type="button"
-              onClick={() => setPath([])}
-              disabled={path.length === 0 || liveTrack.recording}
-              className="flex-1 rounded-lg border border-slate-300 text-xs font-medium py-2 hover:bg-slate-50 disabled:opacity-50"
-            >
-              Limpiar
+              {saving ? "Guardando…" : "Guardar ruta"}
             </button>
           </div>
-          <p className="text-xs text-slate-400">{path.length} puntos trazados</p>
+        </Card>
 
-          <button
-            type="button"
-            onClick={snapToRoads}
-            disabled={path.length < 2 || liveTrack.recording || snapping}
-            className="w-full rounded-lg border border-blue-300 text-blue-700 text-xs font-medium py-2 hover:bg-blue-50 disabled:opacity-50"
-          >
-            {snapping ? "Ajustando al trazado real…" : "Ajustar a las calles"}
-          </button>
-
-          <LiveRecordControls
-            recording={liveTrack.recording}
-            error={liveTrack.error}
-            accuracyMeters={liveTrack.accuracyMeters}
-            distanceMeters={polylineLengthMeters(path)}
-            pointCount={path.length}
-            onStart={liveTrack.start}
-            onStop={liveTrack.stop}
+        {/* En móvil el mapa va primero; en escritorio acompaña al desplazarse. */}
+        <div className="order-first lg:sticky lg:top-8 lg:order-none lg:self-start">
+          <LazyAdminMap
+            path={path}
+            pathColor={form.color}
+            backgroundRoutes={existingRoutes}
+            onMapClick={liveTrack.recording ? undefined : (p) => setPath((prev) => [...prev, p])}
+            livePosition={liveTrack.recording ? (path[path.length - 1] ?? null) : null}
           />
-
-          {error && <p className="text-xs text-red-600">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={saving}
-            className="w-full rounded-lg bg-blue-600 text-white text-sm font-medium py-2.5 hover:bg-blue-700 disabled:opacity-60"
-          >
-            {saving ? "Guardando…" : "Guardar ruta"}
-          </button>
         </div>
-
-        <LazyAdminMap
-          path={path}
-          pathColor={form.color}
-          backgroundRoutes={existingRoutes}
-          onMapClick={liveTrack.recording ? undefined : (p) => setPath((prev) => [...prev, p])}
-          livePosition={liveTrack.recording ? (path[path.length - 1] ?? null) : null}
-        />
       </form>
     </div>
   );

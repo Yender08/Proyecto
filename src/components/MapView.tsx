@@ -52,7 +52,7 @@ export default function MapView({
 
   return (
     <div
-      className={`relative w-full ${heightClassName} rounded-xl overflow-hidden border border-slate-200 shadow-sm`}
+      className={`relative w-full ${heightClassName} rounded-xl overflow-hidden border border-slate-200 shadow-xs`}
     >
       <MapThemeToggle dark={dark} onToggle={toggle} />
       <MapContainer

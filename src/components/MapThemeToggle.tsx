@@ -1,5 +1,7 @@
 "use client";
 
+import { mapControlClass } from "@/components/ui";
+
 export default function MapThemeToggle({
   dark,
   onToggle,
@@ -15,11 +17,8 @@ export default function MapThemeToggle({
       type="button"
       onClick={onToggle}
       title={dark ? "Cambiar a mapa claro" : "Cambiar a mapa oscuro"}
-      className={`absolute ${className} z-[1000] flex h-9 w-9 items-center justify-center rounded-full shadow-md border ${
-        dark
-          ? "bg-slate-800 text-slate-200 border-slate-600 hover:bg-slate-700"
-          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-      }`}
+      aria-label={dark ? "Cambiar a mapa claro" : "Cambiar a mapa oscuro"}
+      className={`absolute ${className} z-[1000] ${mapControlClass(dark)}`}
     >
       {dark ? (
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">

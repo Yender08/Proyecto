@@ -6,11 +6,31 @@ import { useSearchParams } from "next/navigation";
 import LazyPlannerMap from "@/components/LazyPlannerMap";
 import type { UserLocation } from "@/components/PlannerMap";
 import LocationSearchInput from "@/components/LocationSearchInput";
+import BrandMark from "@/components/BrandMark";
+import { ErrorText, buttonClass } from "@/components/ui";
+import {
+  AlertIcon,
+  BusIcon,
+  ChevronIcon,
+  LocateIcon,
+  StopIcon,
+  WalkIcon,
+} from "@/components/icons";
 import { formatDuration, formatDistance } from "@/lib/format";
 import type { Point } from "@/lib/geo";
 import type { TripPlanResult } from "@/lib/routing";
 
 type PickMode = "origin" | "destination" | null;
+
+/** Punto de origen o destino, con el mismo color que su pin en el mapa. */
+function EndpointDot({ kind }: { kind: "origin" | "destination" }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`h-2.5 w-2.5 shrink-0 rounded-full ${kind === "origin" ? "bg-brand-700" : "bg-red-600"}`}
+    />
+  );
+}
 
 function HomePlanner() {
   const searchParams = useSearchParams();
@@ -88,10 +108,10 @@ function HomePlanner() {
         setLiveLocationError(
           err.code === err.PERMISSION_DENIED
             ? "Activa el permiso de ubicación para verte en el mapa durante el viaje."
-            : "No se pudo actualizar tu ubicación en vivo."
+            : "No se pudo actualizar tu ubicación en vivo.",
         );
       },
-      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 }
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
     );
     return () => {
       navigator.geolocation.clearWatch(watchId);
@@ -113,7 +133,7 @@ function HomePlanner() {
       () => {
         setError("No se pudo obtener tu ubicación. Revisa los permisos del navegador.");
         setLocating(false);
-      }
+      },
     );
   }
 
@@ -159,24 +179,24 @@ function HomePlanner() {
     <div
       ref={rootRef}
       style={overlayVars}
-      className="planner-root relative h-[100dvh] overflow-hidden lg:h-auto lg:overflow-visible lg:max-w-6xl lg:mx-auto lg:px-4 lg:py-6 lg:grid lg:gap-6 lg:grid-cols-[380px_1fr]"
+      className="planner-root relative h-[100dvh] overflow-hidden lg:h-full lg:grid lg:grid-cols-[400px_1fr]"
     >
       {/* En móvil este panel no ocupa sitio propio: la búsqueda flota arriba
           del mapa y el itinerario abajo. En escritorio es la columna lateral. */}
-      <aside className="contents lg:block lg:order-1 lg:space-y-4">
+      <aside className="contents lg:order-1 lg:flex lg:min-h-0 lg:flex-col lg:overflow-y-auto lg:border-r lg:border-slate-200 lg:bg-white">
         <div
           ref={topOverlayRef}
-          className="absolute inset-x-0 top-0 z-[1100] px-2 pt-[max(0.5rem,env(safe-area-inset-top))] lg:static lg:p-0"
+          className="absolute inset-x-0 top-0 z-[1110] px-2 pt-[max(0.5rem,env(safe-area-inset-top))] lg:static lg:p-6"
         >
-          <div className="rounded-2xl bg-white/95 p-3 shadow-lg backdrop-blur lg:rounded-none lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none">
+          <div className="rounded-xl border border-slate-200 bg-white p-3 shadow-lg lg:rounded-none lg:border-0 lg:p-0 lg:shadow-none">
             {pickMode ? (
               <div className="flex items-center justify-between gap-3 lg:hidden">
-                <p className="text-sm text-blue-700">
+                <p className="text-sm text-slate-700">
                   Toca el mapa para fijar el <span className="font-semibold">{pickLabel}</span>
                 </p>
                 <button
                   onClick={() => setPickMode(null)}
-                  className="shrink-0 rounded-lg border border-slate-300 px-2.5 py-1 text-xs"
+                  className={buttonClass("secondary", "sm", "shrink-0")}
                 >
                   Cancelar
                 </button>
@@ -185,56 +205,63 @@ function HomePlanner() {
               collapsed && (
                 <button
                   onClick={() => setEditing(true)}
-                  className="flex w-full items-center gap-2 text-left lg:hidden"
+                  className="focus-ring flex w-full items-center gap-3 rounded-lg text-left lg:hidden"
                 >
                   <span className="min-w-0 flex-1 text-sm">
-                    <span className="block truncate">
-                      <span className="text-blue-600">●</span> {originLabel}
+                    <span className="flex items-center gap-2">
+                      <EndpointDot kind="origin" />
+                      <span className="truncate">{originLabel}</span>
                     </span>
-                    <span className="block truncate">
-                      <span className="text-red-600">●</span> {destinationLabel}
+                    <span className="mt-1 flex items-center gap-2">
+                      <EndpointDot kind="destination" />
+                      <span className="truncate">{destinationLabel}</span>
                     </span>
                   </span>
-                  <span className="shrink-0 rounded-lg border border-slate-300 px-2.5 py-1 text-xs">
-                    Cambiar
-                  </span>
+                  <span className={buttonClass("secondary", "sm", "shrink-0")}>Cambiar</span>
                 </button>
               )
             )}
 
             <div className={pickMode || collapsed ? "hidden lg:block" : ""}>
-              <div className="mb-2 flex items-center justify-between lg:hidden">
-                <Link href="/" className="flex items-center gap-2 text-sm font-bold text-blue-700">
-                  <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-blue-600 text-[10px] text-white">
-                    MM
-                  </span>
+              <div className="mb-3 flex items-center justify-between lg:hidden">
+                <Link
+                  href="/"
+                  className="flex items-center gap-2 text-sm font-semibold text-slate-900"
+                >
+                  <BrandMark className="h-7 w-7" />
                   ¿Cómo llego?
                 </Link>
                 <div className="flex items-center gap-3">
                   {result && (
-                    <button onClick={() => setEditing(false)} className="text-xs text-slate-500">
+                    <button
+                      onClick={() => setEditing(false)}
+                      className="py-1.5 text-xs font-medium text-slate-600"
+                    >
                       Ocultar
                     </button>
                   )}
-                  <Link href="/admin/login" className="text-xs font-medium text-slate-500">
+                  <Link href="/admin/login" className="py-1.5 text-xs font-medium text-brand-700">
                     Panel operador
                   </Link>
                 </div>
               </div>
 
-              <div className="hidden lg:block lg:mb-4">
-                <h1 className="text-xl font-bold text-slate-900">¿Cómo llego?</h1>
-                <p className="text-sm text-slate-500">
+              <div className="hidden lg:block lg:mb-6">
+                <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+                  ¿Cómo llego?
+                </h1>
+                <p className="mt-1 text-sm text-slate-600">
                   Indica tu origen y destino para encontrar la ruta más rápida en el sistema de
                   transporte.
                 </p>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-3 lg:space-y-5">
                 <div>
-                  <label className="hidden text-xs font-semibold uppercase text-slate-500 lg:block">
+                  <div className="mb-1.5 hidden items-center gap-2 text-xs font-medium text-slate-700 lg:flex">
+                    <EndpointDot kind="origin" />
                     Origen
-                  </label>
+                  </div>
                   <LocationSearchInput
                     placeholder="Origen: dirección o punto de referencia"
                     value={originLabel}
@@ -243,31 +270,31 @@ function HomePlanner() {
                       setOriginLabel(label);
                     }}
                   />
-                  <div className="mt-1 flex gap-2">
+                  <div className="mt-2 flex gap-2">
                     <button
                       onClick={useMyLocation}
                       disabled={locating}
-                      className="text-xs rounded-lg border border-slate-300 px-2 py-1 hover:bg-slate-50 disabled:opacity-60"
+                      className={buttonClass("secondary", "sm")}
                     >
+                      <LocateIcon size={14} />
                       {locating ? "Localizando…" : "Usar mi ubicación"}
                     </button>
                     <button
                       onClick={() => setPickMode(pickMode === "origin" ? null : "origin")}
-                      className={`text-xs rounded-lg border px-2 py-1 ${
-                        pickMode === "origin"
-                          ? "border-blue-500 bg-blue-50 text-blue-700"
-                          : "border-slate-300 hover:bg-slate-50"
-                      }`}
+                      aria-pressed={pickMode === "origin"}
+                      className={buttonClass(pickMode === "origin" ? "accent" : "secondary", "sm")}
                     >
+                      <StopIcon size={14} />
                       {pickMode === "origin" ? "Toca el mapa…" : "Elegir en el mapa"}
                     </button>
                   </div>
                 </div>
 
                 <div>
-                  <label className="hidden text-xs font-semibold uppercase text-slate-500 lg:block">
+                  <div className="mb-1.5 hidden items-center gap-2 text-xs font-medium text-slate-700 lg:flex">
+                    <EndpointDot kind="destination" />
                     Destino
-                  </label>
+                  </div>
                   <LocationSearchInput
                     placeholder="Destino: dirección o punto de referencia"
                     value={destinationLabel}
@@ -276,15 +303,16 @@ function HomePlanner() {
                       setDestinationLabel(label);
                     }}
                   />
-                  <div className="mt-1 flex gap-2">
+                  <div className="mt-2 flex gap-2">
                     <button
                       onClick={() => setPickMode(pickMode === "destination" ? null : "destination")}
-                      className={`text-xs rounded-lg border px-2 py-1 ${
-                        pickMode === "destination"
-                          ? "border-blue-500 bg-blue-50 text-blue-700"
-                          : "border-slate-300 hover:bg-slate-50"
-                      }`}
+                      aria-pressed={pickMode === "destination"}
+                      className={buttonClass(
+                        pickMode === "destination" ? "accent" : "secondary",
+                        "sm",
+                      )}
                     >
+                      <StopIcon size={14} />
                       {pickMode === "destination" ? "Toca el mapa…" : "Elegir en el mapa"}
                     </button>
                   </div>
@@ -293,11 +321,11 @@ function HomePlanner() {
                 <button
                   onClick={planTrip}
                   disabled={loading || !origin || !destination}
-                  className="w-full rounded-lg bg-blue-600 text-white text-sm font-medium py-2.5 hover:bg-blue-700 disabled:opacity-60"
+                  className={buttonClass("primary", "md", "w-full lg:min-h-11")}
                 >
                   {loading ? "Buscando…" : "Buscar ruta más rápida"}
                 </button>
-                {error && <p className="text-xs text-red-600">{error}</p>}
+                {error && <ErrorText>{error}</ErrorText>}
               </div>
             </div>
           </div>
@@ -306,7 +334,7 @@ function HomePlanner() {
         {result && (
           <div
             ref={bottomOverlayRef}
-            className="absolute inset-x-0 bottom-0 z-[1100] rounded-t-2xl bg-white shadow-[0_-4px_16px_rgba(15,23,42,0.18)] pb-[env(safe-area-inset-bottom)] lg:static lg:rounded-none lg:bg-transparent lg:pb-0 lg:shadow-none"
+            className="absolute inset-x-0 bottom-0 z-[1100] rounded-t-xl border-t border-slate-200 bg-white shadow-[0_-4px_16px_rgba(15,23,42,0.14)] pb-[env(safe-area-inset-bottom)] lg:static lg:rounded-none lg:shadow-none"
           >
             <button
               onClick={() => setSheetOpen((v) => !v)}
@@ -314,84 +342,96 @@ function HomePlanner() {
               aria-label={sheetOpen ? "Ocultar itinerario" : "Ver itinerario"}
               className="flex w-full justify-center pt-2 pb-1 lg:hidden"
             >
-              <span className="h-1.5 w-10 rounded-full bg-slate-300" />
+              <span className="h-1 w-10 rounded-full bg-slate-300" />
             </button>
 
-            <div className="space-y-3 px-3 pb-3 lg:p-0">
+            <div className="space-y-4 px-4 pb-4 lg:p-6">
               {tracking && liveLocationError && (
                 <p className="text-xs text-amber-700 lg:hidden">{liveLocationError}</p>
               )}
 
               <button
                 onClick={() => setSheetOpen((v) => !v)}
-                className="block w-full text-left lg:pointer-events-none"
+                className="focus-ring block w-full rounded-lg text-left lg:pointer-events-none"
                 tabIndex={-1}
               >
                 {noNearbyRoutes ? (
-                  <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2.5">
-                    <div className="text-sm font-semibold text-amber-800">
+                  <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-3">
+                    <div className="flex items-start gap-2 text-sm font-semibold text-amber-900">
+                      <AlertIcon size={17} className="mt-0.5 shrink-0" />
                       No hay rutas de transporte cerca de tu origen o destino
                     </div>
-                    <div className="mt-1 text-xs text-amber-700">
+                    <div className="mt-1 text-xs text-amber-800">
                       Te mostramos la distancia caminando directo:{" "}
-                      {formatDistance(result.totalWalkMeters)} ({formatDuration(result.totalSeconds)})
+                      {formatDistance(result.totalWalkMeters)} (
+                      {formatDuration(result.totalSeconds)})
                     </div>
                   </div>
                 ) : (
-                  <div className="flex items-center justify-between rounded-lg bg-blue-50 border border-blue-100 px-3 py-2.5">
+                  <div className="flex items-center justify-between gap-3">
                     <div>
-                      <div className="text-lg font-bold text-blue-800">
+                      <div className="text-2xl font-semibold tracking-tight tabular-nums text-slate-900">
                         {formatDuration(result.totalSeconds)}
                       </div>
-                      <div className="text-xs text-blue-700">
+                      <div className="mt-0.5 text-sm text-slate-600">
                         {formatDistance(result.totalWalkMeters)} caminando ·{" "}
                         {result.transfers === 0
                           ? "sin transbordos"
                           : `${result.transfers} transbordo${result.transfers > 1 ? "s" : ""}`}
                       </div>
                     </div>
-                    <span className="text-xs font-medium text-blue-700 lg:hidden">
+                    <span className="flex shrink-0 items-center gap-1 text-sm font-medium text-brand-700 lg:hidden">
                       {sheetOpen ? "Ocultar pasos" : "Ver pasos"}
+                      <ChevronIcon size={16} className={sheetOpen ? "" : "rotate-180"} />
                     </span>
                   </div>
                 )}
               </button>
 
               <ol
-                className={`space-y-2 max-h-[45dvh] overflow-y-auto lg:block lg:max-h-none lg:overflow-visible ${
+                className={`max-h-[45dvh] overflow-y-auto border-t border-slate-200 pt-4 lg:block lg:max-h-none lg:overflow-visible ${
                   sheetOpen ? "" : "hidden"
                 }`}
               >
                 {result.legs.map((leg, i) => (
-                  <li
-                    key={i}
-                    className="flex gap-3 rounded-lg border border-slate-200 px-3 py-2.5"
-                  >
+                  <li key={i} className="group relative flex gap-3 pb-5 last:pb-0">
+                    {/* Línea que une los pasos: punteada a pie, del color de la ruta en unidad. */}
+                    <span
+                      aria-hidden="true"
+                      className={`absolute top-9 bottom-1 left-[15px] group-last:hidden ${
+                        leg.kind === "WALK"
+                          ? "border-l-2 border-dotted border-slate-400"
+                          : "w-0.5 rounded-full"
+                      }`}
+                      style={leg.kind === "WALK" ? undefined : { backgroundColor: leg.routeColor }}
+                    />
                     <div
-                      className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white"
-                      style={{
-                        backgroundColor: leg.kind === "WALK" ? "#475569" : leg.routeColor,
-                      }}
+                      className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${
+                        leg.kind === "WALK" ? "bg-slate-100 text-slate-600" : "text-white"
+                      }`}
+                      style={leg.kind === "WALK" ? undefined : { backgroundColor: leg.routeColor }}
                     >
-                      {leg.kind === "WALK" ? "🚶" : leg.routeCode}
+                      {leg.kind === "WALK" ? <WalkIcon /> : <BusIcon />}
                     </div>
-                    <div className="text-sm">
+                    <div className="min-w-0 flex-1 pt-1 text-sm text-slate-900">
                       {leg.kind === "WALK" ? (
                         <div>
-                          Camina {formatDistance(leg.distanceMeters)} ({formatDuration(leg.seconds)})
-                          <div className="text-xs text-slate-500">
-                            hasta {leg.toLabel}
-                          </div>
+                          Camina {formatDistance(leg.distanceMeters)} ({formatDuration(leg.seconds)}
+                          )<div className="mt-0.5 text-xs text-slate-600">hasta {leg.toLabel}</div>
                         </div>
                       ) : (
                         <div>
-                          <span className="font-semibold">{leg.routeName}</span>
-                          <div className="text-xs text-slate-500">
-                            {leg.informalBoarding ? "Sube en cualquier punto de la vía" : `Sube en ${leg.fromLabel}`}
+                          <span className="font-semibold">
+                            {leg.routeCode} · {leg.routeName}
+                          </span>
+                          <div className="mt-0.5 text-xs text-slate-600">
+                            {leg.informalBoarding
+                              ? "Sube en cualquier punto de la vía"
+                              : `Sube en ${leg.fromLabel}`}
                             {" → "}
                             {leg.toLabel}
                           </div>
-                          <div className="text-xs text-slate-400">
+                          <div className="mt-0.5 text-xs tabular-nums text-slate-500">
                             {formatDistance(leg.distanceMeters)} · {formatDuration(leg.seconds)}
                           </div>
                         </div>
@@ -405,22 +445,24 @@ function HomePlanner() {
         )}
       </aside>
 
-      <div className="absolute inset-0 lg:static lg:order-2">
+      <div className="absolute inset-0 lg:relative lg:inset-auto lg:order-2 lg:min-w-0">
         <LazyPlannerMap
           origin={origin}
           destination={destination}
           legs={noNearbyRoutes ? undefined : result?.legs}
           onMapClick={pickMode ? handleMapClick : undefined}
           userLocation={liveLocation}
-          heightClassName="h-full lg:h-[70vh]"
-          frameClassName="lg:rounded-xl lg:border lg:border-slate-200 lg:shadow-sm"
+          heightClassName="h-full"
+          frameClassName=""
         />
         {tracking && liveLocationError && (
-          <p className="mt-2 hidden text-xs text-amber-700 lg:block">{liveLocationError}</p>
+          <p className="absolute bottom-6 left-1/2 z-[1000] hidden -translate-x-1/2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900 shadow-md lg:block">
+            {liveLocationError}
+          </p>
         )}
         {pickMode && (
-          <p className="mt-2 hidden text-xs text-blue-600 lg:block">
-            Modo selección: toca el mapa para fijar el {pickLabel}.
+          <p className="absolute top-3 left-1/2 z-[1000] hidden -translate-x-1/2 rounded-lg bg-brand-900 px-4 py-2.5 text-sm text-white shadow-md lg:block">
+            Haz clic en el mapa para fijar el {pickLabel}
           </p>
         )}
       </div>
@@ -430,7 +472,7 @@ function HomePlanner() {
 
 export default function HomePage() {
   return (
-    <Suspense fallback={<div className="max-w-6xl mx-auto px-4 py-8 text-slate-500">Cargando…</div>}>
+    <Suspense fallback={<div className="px-6 py-8 text-sm text-slate-500">Cargando…</div>}>
       <HomePlanner />
     </Suspense>
   );

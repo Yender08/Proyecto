@@ -4,6 +4,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
 import { type Point, headingAlongPaths } from "@/lib/geo";
+import { mapControlClass } from "@/components/ui";
 
 /** Gira el mapa hasta `target` por el camino más corto, con una animación breve. */
 function animateBearing(map: L.Map, target: number, durationMs = 350): Promise<void> {
@@ -115,11 +116,7 @@ function ControlButton({
       onClick={onClick}
       title={title}
       aria-label={title}
-      className={`flex h-9 w-9 items-center justify-center rounded-full shadow-md border ${
-        dark
-          ? "bg-slate-800 text-slate-200 border-slate-600 hover:bg-slate-700"
-          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-      }`}
+      className={mapControlClass(dark)}
     >
       {children}
     </button>
@@ -145,7 +142,7 @@ export default function MapRotationControls({
   paths,
   dark,
   userPoint,
-  className = "top-14 right-3",
+  className = "top-[3.75rem] right-3",
 }: MapRotationControlsProps) {
   const map = useMap();
   const [bearing, setBearingState] = useState(() => map.getBearing());

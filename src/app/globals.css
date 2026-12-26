@@ -10,6 +10,34 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Azul lago: color de marca de toda la plataforma. */
+  --color-brand-50: #eef6fb;
+  --color-brand-100: #d8eaf5;
+  --color-brand-200: #b3d5ea;
+  --color-brand-300: #82b8d9;
+  --color-brand-400: #4b94c1;
+  --color-brand-600: #17699d;
+  --color-brand-700: #125580;
+  --color-brand-800: #0f4163;
+  --color-brand-900: #0c2f48;
+  --color-brand-950: #081f31;
+}
+
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+}
+
+/* Flecha propia para los <select>, igual en todos los navegadores. */
+@utility select-chevron {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 0.9rem;
 }
 
 body {
@@ -20,6 +48,25 @@ body {
 
 .leaflet-container {
   font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Zoom de Leaflet con el mismo aspecto que los botones flotantes del mapa. */
+.leaflet-container .leaflet-control-zoom {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.12);
+}
+.leaflet-container .leaflet-control-zoom a {
+  width: 38px;
+  height: 38px;
+  line-height: 38px;
+  font-size: 18px;
+  font-weight: 400;
+  color: #334155;
+}
+.leaflet-container .leaflet-control-zoom a.leaflet-disabled {
+  color: #94a3b8;
 }
 
 /* Ubicación en vivo del usuario en el mapa del planificador. */

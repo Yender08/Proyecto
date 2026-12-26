@@ -87,14 +87,14 @@ export default function AdminMap({
   onMapClick,
   center,
   zoom = 13,
-  heightClassName = "h-[60vh]",
+  heightClassName = "h-[45vh] lg:h-[calc(100dvh-10rem)]",
   livePosition,
 }: AdminMapProps) {
   const showNumbers = path.length <= 40;
   const { dark, toggle } = useMapTheme();
 
   return (
-    <div className={`relative w-full ${heightClassName} rounded-xl overflow-hidden border border-slate-200`}>
+    <div className={`relative w-full ${heightClassName} rounded-xl overflow-hidden border border-slate-200 shadow-xs`}>
       <MapThemeToggle dark={dark} onToggle={toggle} />
       <MapContainer
         center={center ?? path[0] ?? MARACAIBO_CENTER}

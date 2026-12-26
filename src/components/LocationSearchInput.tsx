@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Point } from "@/lib/geo";
+import { inputClass } from "@/components/ui";
+import { StopIcon } from "@/components/icons";
 
 // Caja delimitadora aproximada de Maracaibo, para acotar la búsqueda de direcciones.
 const MARACAIBO_VIEWBOX = "-71.70,10.75,-71.54,10.53";
@@ -74,13 +76,14 @@ export default function LocationSearchInput({
         onFocus={() => suggestions.length > 0 && setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+        aria-label={placeholder}
+        className={inputClass}
       />
       {loading && (
-        <span className="absolute right-3 top-2.5 text-[10px] text-slate-400">buscando…</span>
+        <span className="absolute right-2 top-1/2 -translate-y-1/2 bg-white px-1 text-[11px] text-slate-500">Buscando…</span>
       )}
       {open && suggestions.length > 0 && (
-        <ul className="absolute z-[1100] mt-1 w-full max-h-56 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
+        <ul className="absolute z-[1100] mt-1 w-full max-h-64 divide-y divide-slate-100 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg">
           {suggestions.map((s, i) => (
             <li key={i}>
               <button
@@ -91,8 +94,9 @@ export default function LocationSearchInput({
                   onSelect(s.point, s.label);
                   setOpen(false);
                 }}
-                className="block w-full text-left px-3 py-2 text-xs hover:bg-blue-50"
+                className="flex w-full items-start gap-2 px-3 py-2.5 text-left text-xs leading-relaxed text-slate-700 hover:bg-brand-50"
               >
+                <StopIcon size={15} className="mt-0.5 shrink-0 text-slate-400" />
                 {s.label}
               </button>
             </li>
