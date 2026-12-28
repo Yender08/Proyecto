@@ -248,19 +248,14 @@ function HomePlanner() {
                   <BrandMark className="h-7 w-7" />
                   ¿Cómo llego?
                 </Link>
-                <div className="flex items-center gap-3">
-                  {result && (
-                    <button
-                      onClick={() => setEditing(false)}
-                      className="py-1.5 text-xs font-medium text-slate-600"
-                    >
-                      Ocultar
-                    </button>
-                  )}
-                  <Link href="/admin/login" className="py-1.5 text-xs font-medium text-brand-700">
-                    Panel operador
-                  </Link>
-                </div>
+                {result && (
+                  <button
+                    onClick={() => setEditing(false)}
+                    className="py-1.5 text-xs font-medium text-slate-600"
+                  >
+                    Ocultar
+                  </button>
+                )}
               </div>
 
               <div className="hidden lg:block lg:mb-6">

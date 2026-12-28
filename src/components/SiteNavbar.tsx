@@ -1,6 +1,5 @@
 import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
-import { buttonClass } from "@/components/ui";
 
 export default function SiteNavbar() {
   return (
@@ -13,12 +12,6 @@ export default function SiteNavbar() {
         <nav className="flex items-center gap-6 text-sm font-medium text-slate-600">
           <Link href="/" className="focus-ring rounded hover:text-brand-700">
             Planificador
-          </Link>
-          <Link
-            href="/admin/login"
-            className={buttonClass("secondary")}
-          >
-            Panel operador
           </Link>
         </nav>
       </div>
