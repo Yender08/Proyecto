@@ -12,12 +12,13 @@ export async function PATCH(
 
   const { id } = await params;
   const body = await req.json().catch(() => null);
-  if (!body?.name) {
-    return NextResponse.json({ error: "name es requerido" }, { status: 400 });
+  const name = typeof body?.name === "string" ? body.name.trim() : "";
+  if (!name) {
+    return NextResponse.json({ error: "Escribe un nombre para la parada" }, { status: 400 });
   }
 
   try {
-    const stop = await prisma.stop.update({ where: { id }, data: { name: body.name } });
+    const stop = await prisma.stop.update({ where: { id }, data: { name } });
     return NextResponse.json(stop);
   } catch (err) {
     return apiErrorResponse(err, { notFound: "La parada ya no existe" });

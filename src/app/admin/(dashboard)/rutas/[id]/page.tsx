@@ -38,6 +38,7 @@ export default function EditarRutaPage({ params }: { params: Promise<{ id: strin
   const [draftPath, setDraftPath] = useState<Point[]>([]);
   const [pendingStop, setPendingStop] = useState<Point | null>(null);
   const [stopName, setStopName] = useState("");
+  const [editingStop, setEditingStop] = useState<{ id: string; name: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [snapping, setSnapping] = useState(false);
@@ -142,6 +143,29 @@ export default function EditarRutaPage({ params }: { params: Promise<{ id: strin
     setPendingStop(null);
     setStopName("");
     load();
+  }
+
+  async function renameStop(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editingStop?.name.trim()) return;
+    setSaving(true);
+    setError(null);
+    const result = await apiRequest(
+      `/api/admin/stops/${editingStop.id}`,
+      "No se pudo cambiar el nombre de la parada",
+      { method: "PATCH", body: { name: editingStop.name } },
+    );
+    setSaving(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    // Se actualiza solo ese nombre: recargar todo borraría cambios sin guardar.
+    const name = editingStop.name.trim();
+    setRoute(
+      (r) => r && { ...r, stops: r.stops.map((s) => (s.id === editingStop.id ? { ...s, name } : s)) },
+    );
+    setEditingStop(null);
   }
 
   async function deleteStop(stopId: string) {
@@ -395,20 +419,58 @@ export default function EditarRutaPage({ params }: { params: Promise<{ id: strin
 
               <ul className="space-y-1 max-h-64 overflow-y-auto">
                 {route.stops.map((s, i) => (
-                  <li
-                    key={s.id}
-                    className="flex items-center justify-between rounded-lg px-2 py-1.5 hover:bg-slate-50 text-sm"
-                  >
-                    <span>
-                      <span className="mr-1.5 text-xs tabular-nums text-slate-500">{i + 1}.</span>
-                      {s.name}
-                    </span>
-                    <button
-                      onClick={() => deleteStop(s.id)}
-                      className={buttonClass("danger", "sm")}
-                    >
-                      Eliminar
-                    </button>
+                  <li key={s.id} className="rounded-lg px-2 py-1.5 text-sm hover:bg-slate-50">
+                    {editingStop?.id === s.id ? (
+                      <form onSubmit={renameStop} className="space-y-2">
+                        <input
+                          value={editingStop.name}
+                          onChange={(e) => setEditingStop({ id: s.id, name: e.target.value })}
+                          onKeyDown={(e) => e.key === "Escape" && setEditingStop(null)}
+                          aria-label="Nuevo nombre de la parada"
+                          className={inputClass}
+                          autoFocus
+                        />
+                        <div className="flex gap-2">
+                          <button
+                            type="submit"
+                            disabled={saving || !editingStop.name.trim()}
+                            className={buttonClass("primary", "sm", "flex-1")}
+                          >
+                            Guardar nombre
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingStop(null)}
+                            className={buttonClass("secondary", "sm", "flex-1")}
+                          >
+                            Cancelar
+                          </button>
+                        </div>
+                      </form>
+                    ) : (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="min-w-0 break-words">
+                          <span className="mr-1.5 text-xs tabular-nums text-slate-500">{i + 1}.</span>
+                          {s.name}
+                        </span>
+                        <span className="flex shrink-0 gap-1.5">
+                          <button
+                            onClick={() => setEditingStop({ id: s.id, name: s.name })}
+                            aria-label={`Cambiar el nombre de ${s.name}`}
+                            className={buttonClass("secondary", "sm")}
+                          >
+                            Renombrar
+                          </button>
+                          <button
+                            onClick={() => deleteStop(s.id)}
+                            aria-label={`Eliminar ${s.name}`}
+                            className={buttonClass("danger", "sm")}
+                          >
+                            Eliminar
+                          </button>
+                        </span>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

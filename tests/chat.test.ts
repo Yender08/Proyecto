@@ -3,7 +3,7 @@ import { afterEach, mock, test } from "node:test";
 import { runAssistant, type AssistantDeps } from "@/lib/chat/assistant";
 import { findKnownPlaces } from "@/lib/chat/knownPlaces";
 import { parseChatInput } from "@/lib/chat/input";
-import { createModelCaller, getProviderConfig, type ModelMessage } from "@/lib/chat/provider";
+import { ModelBusyError, createModelCaller, getProviderConfig, type ModelMessage } from "@/lib/chat/provider";
 import type { RouteForRouting, TripPlanResult } from "@/lib/routing";
 
 afterEach(() => mock.restoreAll());
@@ -126,6 +126,26 @@ test("reconoce la basílica y el aeropuerto, y pregunta si solo dicen La Chinita
   assert.equal(planned.length, 0);
 });
 
+test("no muestra un viaje solo a pie si queda muy lejos", async () => {
+  const walkOnly = async (meters: number) => {
+    const { deps } = setup(
+      [
+        toolCall("plan_trip", { origin: "La Limpia", destination: "aeropuerto" }),
+        { role: "assistant", content: "No hay ruta." },
+      ],
+      {
+        planTrip: async () => ({
+          totalSeconds: meters, totalWalkMeters: meters, transfers: 0,
+          legs: [{ kind: "WALK", distanceMeters: meters, seconds: meters, fromLabel: "A", toLabel: "B", path: [] }],
+        }),
+      },
+    );
+    return runAssistant(ask("al aeropuerto"), null, deps);
+  };
+  assert.equal((await walkOnly(17_700)).trip, undefined);
+  assert.ok((await walkOnly(800)).trip);
+});
+
 test("lista las rutas sin revelar su geometría", async () => {
   const { deps, seen } = setup([
     toolCall("list_routes", {}),
@@ -176,4 +196,28 @@ test("un error del servicio de IA no revela la clave", async () => {
   mock.method(globalThis, "fetch", async () => new Response("sin crédito", { status: 402 }));
   const call = createModelCaller({ url: "https://x.test", apiKey: "secreta", model: "m" });
   await assert.rejects(call([], []), (e: Error) => /402/.test(e.message) && !/secreta/.test(e.message));
+});
+
+test("si el modelo está saturado reintenta y luego usa el de respaldo", async () => {
+  mock.method(console, "warn", () => {});
+  const config = { url: "https://x.test", apiKey: "k", model: "principal", fallbackModel: "respaldo" };
+  const run = async (statuses: number[]) => {
+    const models: string[] = [];
+    mock.method(globalThis, "fetch", async (_url: unknown, init: RequestInit) => {
+      models.push(JSON.parse(String(init.body)).model);
+      const status = statuses[models.length - 1];
+      return status === 200
+        ? Response.json({ choices: [{ message: { role: "assistant", content: "ok" } }] })
+        : new Response("", { status });
+    });
+    const result = await createModelCaller(config, 0)([], []).catch((e: Error) => e);
+    return { models, result };
+  };
+
+  assert.deepEqual((await run([503, 200])).models, ["principal", "principal"]);
+  const fallback = await run([503, 503, 200]);
+  assert.deepEqual(fallback.models, ["principal", "principal", "respaldo"]);
+  assert.equal((fallback.result as ModelMessage).content, "ok");
+  assert.ok((await run([503, 503, 503])).result instanceof ModelBusyError);
+  assert.equal((await run([401, 200])).models.length, 1, "una clave inválida no se reintenta");
 });

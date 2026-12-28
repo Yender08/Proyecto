@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { runAssistant } from "@/lib/chat/assistant";
 import { parseChatInput } from "@/lib/chat/input";
 import { registerMessage } from "@/lib/chat/limits";
-import { createModelCaller, getProviderConfig } from "@/lib/chat/provider";
+import { ModelBusyError, createModelCaller, getProviderConfig } from "@/lib/chat/provider";
 import { geocode } from "@/lib/geocode";
 import { loadRoutesForPlanner } from "@/lib/routesForPlanner";
 import { planTrip } from "@/lib/routing";
@@ -54,6 +54,9 @@ export async function POST(req: Request) {
     );
   } catch (err) {
     console.error("[chat]", err);
+    if (err instanceof ModelBusyError) {
+      return errorResponse("El asistente tiene mucha demanda. Intenta de nuevo en un minuto.", 503);
+    }
     return errorResponse(UNAVAILABLE, 502);
   }
 }

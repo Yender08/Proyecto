@@ -19,13 +19,13 @@ mantiene la red desde un panel administrativo.
 
 - Rutas: crear, editar, activar o desactivar. El trazado se dibuja en el mapa o
   se graba por GPS, y se puede ajustar a las calles.
-- Paradas: agregar y eliminar sobre el mapa de cada ruta. Al eliminar una ruta
+- Paradas: agregar, renombrar y eliminar sobre el mapa de cada ruta. Al eliminar una ruta
   se eliminan también sus paradas.
 
 | Acción | Administrador | Operador |
 | --- | --- | --- |
 | Crear y editar rutas y paradas | Sí | Sí |
-| Eliminar paradas | Sí | Sí |
+| Renombrar y eliminar paradas | Sí | Sí |
 | Eliminar rutas | Sí | No |
 
 ## Tecnologías

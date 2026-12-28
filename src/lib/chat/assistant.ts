@@ -14,6 +14,8 @@ import type { ChatMessage, ChatReply } from "./types";
 
 const MY_LOCATION = "MI_UBICACION";
 const MAX_ROUNDS = 5;
+// Más allá de esto, mostrar un viaje solo a pie no ayuda a nadie.
+const MAX_WALK_ONLY_METERS = 3000;
 const RETRY_HINT =
   "Si es una sigla o un apodo, reintenta con el nombre completo; si ya lo hiciste, pide un punto de referencia.";
 
@@ -100,17 +102,23 @@ async function findPlace(
   return place ?? { error: `No se encontró el ${kind} "${query}". ${RETRY_HINT}` };
 }
 
+const usesTransit = (result: TripPlanResult) => result.legs.some((leg) => leg.kind === "RIDE");
+
+const isLongWalk = (result: TripPlanResult) =>
+  !usesTransit(result) && result.totalWalkMeters > MAX_WALK_ONLY_METERS;
+
 /** Resumen del viaje para el modelo, sin la geometría del recorrido. */
 function describeTrip(origin: Place, destination: Place, result: TripPlanResult) {
-  const usesTransit = result.legs.some((leg) => leg.kind === "RIDE");
   return {
     origen: origin.label,
     destino: destination.label,
     duracion: formatDuration(result.totalSeconds),
     caminando: formatDistance(result.totalWalkMeters),
     transbordos: result.transfers,
-    ...(!usesTransit && {
-      aviso: "Ninguna ruta de transporte conviene para este viaje: es todo a pie.",
+    ...(!usesTransit(result) && {
+      aviso: isLongWalk(result)
+        ? "Ninguna ruta de transporte sirve para este viaje y queda muy lejos para caminar. Dilo; la página no muestra resumen ni mapa."
+        : "Ninguna ruta de transporte conviene para este viaje: es todo a pie.",
     }),
     pasos: result.legs.map((leg) =>
       leg.kind === "WALK"
@@ -157,7 +165,7 @@ export async function runAssistant(
 
     const result = await deps.planTrip(routes, origin.point, destination.point);
     if (!result) return { error: "No se encontró un viaje posible entre esos puntos." };
-    extras.trip = { origin, destination, result };
+    extras.trip = isLongWalk(result) ? undefined : { origin, destination, result };
     extras.needsLocation = undefined;
     return describeTrip(origin, destination, result);
   }
