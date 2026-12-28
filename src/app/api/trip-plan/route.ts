@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/db";
-import { planTrip, type RouteForRouting } from "@/lib/routing";
-import type { Point } from "@/lib/geo";
+import { loadRoutesForPlanner } from "@/lib/routesForPlanner";
+import { planTrip } from "@/lib/routing";
 
 // El planificador puede verificar varios puntos de abordaje contra el
 // ruteo peatonal real antes de responder; se amplía el límite por defecto
@@ -22,27 +21,11 @@ export async function GET(req: Request) {
     );
   }
 
-  const routes = await prisma.route.findMany({
-    where: { active: true },
-    include: { stops: { include: { stop: true } } },
-  });
-
-  const routesForRouting: RouteForRouting[] = routes.map((r) => ({
-    id: r.id,
-    code: r.code,
-    name: r.name,
-    color: r.color,
-    path: r.path as unknown as Point[],
-    avgSpeedKmh: r.avgSpeedKmh,
-    stops: r.stops.map((rs) => ({
-      id: rs.stop.id,
-      name: rs.stop.name,
-      lat: rs.stop.lat,
-      lng: rs.stop.lng,
-    })),
-  }));
-
-  const result = await planTrip(routesForRouting, [fromLat, fromLng], [toLat, toLng]);
+  const result = await planTrip(
+    await loadRoutesForPlanner(),
+    [fromLat, fromLng],
+    [toLat, toLng]
+  );
 
   if (!result) {
     return NextResponse.json(

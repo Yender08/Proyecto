@@ -2,11 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Point } from "@/lib/geo";
+import { MARACAIBO_VIEWBOX } from "@/lib/geocode";
 import { inputClass } from "@/components/ui";
 import { StopIcon } from "@/components/icons";
-
-// Caja delimitadora aproximada de Maracaibo, para acotar la búsqueda de direcciones.
-const MARACAIBO_VIEWBOX = "-71.70,10.75,-71.54,10.53";
 
 interface Suggestion {
   label: string;

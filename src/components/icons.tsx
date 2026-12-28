@@ -128,3 +128,15 @@ export const ExternalIcon = (p: IconProps) => (
     <path d="M13.5 4.5h6v6M19.5 4.5l-8 8M18 14v3.5a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2H10" />
   </Icon>
 );
+
+export const ChatIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M20.5 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.5-4.7a7.5 7.5 0 1 1 15-3.3ZM9.5 11.5h.01M13 11.5h.01M16.5 11.5h.01" />
+  </Icon>
+);
+
+export const SendIcon = (p: IconProps) => (
+  <Icon {...p}>
+    <path d="M20.5 3.5 10 14M20.5 3.5 14 20.5 10 14 3.5 10Z" />
+  </Icon>
+);

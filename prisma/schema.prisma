@@ -110,3 +110,13 @@ model Incident {
   createdAt   DateTime       @default(now())
   resolvedAt  DateTime?
 }
+
+// Conteo de mensajes al asistente, para limitar el uso. No guarda la
+// conversación ni la dirección IP: solo un código irreversible y un número.
+model ChatUsage {
+  key       String   @id
+  count     Int      @default(0)
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}

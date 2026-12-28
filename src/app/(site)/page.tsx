@@ -7,6 +7,7 @@ import LazyPlannerMap from "@/components/LazyPlannerMap";
 import type { UserLocation } from "@/components/PlannerMap";
 import LocationSearchInput from "@/components/LocationSearchInput";
 import BrandMark from "@/components/BrandMark";
+import ChatAssistant from "@/components/ChatAssistant";
 import { ErrorText, buttonClass } from "@/components/ui";
 import {
   AlertIcon,
@@ -18,6 +19,7 @@ import {
 } from "@/components/icons";
 import { apiRequest } from "@/lib/apiClient";
 import { formatDuration, formatDistance } from "@/lib/format";
+import type { ChatTrip } from "@/lib/chat/types";
 import type { Point } from "@/lib/geo";
 import type { TripPlanResult } from "@/lib/routing";
 
@@ -53,6 +55,7 @@ function HomePlanner() {
   const [pickMode, setPickMode] = useState<PickMode>(null);
 
   const [result, setResult] = useState<TripPlanResult | null>(null);
+  const [mapFocus, setMapFocus] = useState<Point[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
@@ -169,6 +172,20 @@ function HomePlanner() {
       return;
     }
     setResult(response.data);
+    setEditing(false);
+    setSheetOpen(false);
+  }
+
+  /** Muestra en el mapa un viaje que calculó el asistente. */
+  function showTrip(trip: ChatTrip) {
+    setOrigin(trip.origin.point);
+    setOriginLabel(trip.origin.label);
+    setDestination(trip.destination.point);
+    setDestinationLabel(trip.destination.label);
+    setResult(trip.result);
+    setMapFocus(trip.result.legs.flatMap((leg) => leg.path));
+    setError(null);
+    setPickMode(null);
     setEditing(false);
     setSheetOpen(false);
   }
@@ -452,6 +469,7 @@ function HomePlanner() {
           legs={noNearbyRoutes ? undefined : result?.legs}
           onMapClick={pickMode ? handleMapClick : undefined}
           userLocation={liveLocation}
+          focus={mapFocus}
           heightClassName="h-full"
           frameClassName=""
         />
@@ -466,6 +484,8 @@ function HomePlanner() {
           </p>
         )}
       </div>
+
+      <ChatAssistant onShowTrip={showTrip} />
     </div>
   );
 }

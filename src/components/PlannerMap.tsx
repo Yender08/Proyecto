@@ -100,12 +100,35 @@ function ClickHandler({ onClick }: { onClick: (p: Point) => void }) {
   return null;
 }
 
+/** Encuadra unos puntos cuando cambian, sin que los tapen los paneles de móvil. */
+function FitPoints({ points }: { points: Point[] }) {
+  const map = useMap();
+  useEffect(() => {
+    if (points.length === 0) return;
+    const container = map.getContainer();
+    // Los paneles flotantes terminan de acomodarse en el siguiente dibujado.
+    const timer = setTimeout(() => {
+      const styles = getComputedStyle(container);
+      const overlay = (name: string) => parseFloat(styles.getPropertyValue(name)) || 0;
+      map.fitBounds(L.latLngBounds(points), {
+        paddingTopLeft: [48, overlay("--map-overlay-top") + 48],
+        paddingBottomRight: [64, overlay("--map-overlay-bottom") + 64],
+        maxZoom: 16,
+      });
+    }, 150);
+    return () => clearTimeout(timer);
+  }, [map, points]);
+  return null;
+}
+
 export interface PlannerMapProps {
   origin?: Point | null;
   destination?: Point | null;
   legs?: ItineraryLeg[];
   onMapClick?: (point: Point) => void;
   userLocation?: UserLocation | null;
+  /** Puntos que el mapa debe encuadrar; se vuelve a encuadrar al cambiar. */
+  focus?: Point[] | null;
   heightClassName?: string;
   /** Borde y esquinas del marco del mapa (clases de Tailwind). */
   frameClassName?: string;
@@ -117,6 +140,7 @@ export default function PlannerMap({
   legs = [],
   onMapClick,
   userLocation,
+  focus,
   heightClassName = "h-[70vh]",
   frameClassName = "rounded-xl border border-slate-200 shadow-sm",
 }: PlannerMapProps) {
@@ -148,6 +172,7 @@ export default function PlannerMap({
         )}
 
         {onMapClick && <ClickHandler onClick={onMapClick} />}
+        {focus && <FitPoints points={focus} />}
 
         {/* Solo se dibujan los tramos del itinerario calculado: ninguna otra
             ruta de la red se revela al público. */}

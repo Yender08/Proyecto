@@ -13,6 +13,7 @@ mantiene la red desde un panel administrativo.
 - Itinerario con tiempos, distancias, transbordos y caminatas por calles reales.
 - Posición del pasajero en vivo durante el viaje.
 - Mapa claro u oscuro, con giro, adaptado al teléfono.
+- Asistente con IA que responde preguntas y planifica viajes en lenguaje natural.
 
 **Panel de operación (`/admin`)**
 
@@ -85,6 +86,27 @@ Requiere Node.js 20.9 o superior y una base de datos PostgreSQL.
 
 `admin:create` y `db:reset` actúan sobre la base de datos de `DATABASE_URL`.
 Comprueba cuál es antes de ejecutarlos.
+
+## Asistente con IA
+
+La IA solo entiende la pregunta y redacta la respuesta. Las rutas, paradas y
+tiempos salen siempre de la base de datos y del planificador. Sin configurar, el
+asistente avisa que no está disponible y el resto de la página funciona igual.
+
+Elige **uno** de estos servicios y agrega su clave a `.env` (y a las variables de
+entorno de Vercel para la página publicada):
+
+| Variable | Servicio |
+| --- | --- |
+| `GEMINI_API_KEY` | Gemini, de Google. Si está definida, tiene prioridad |
+| `AI_GATEWAY_API_KEY` | Vercel AI Gateway. Solo hace falta en tu PC: en Vercel el sitio se identifica solo |
+| `CHAT_MODEL` | Opcional: otro modelo del servicio elegido |
+
+Límites: 30 mensajes por hora por conexión y 200 al día en total. Se cambian en
+`src/lib/chat/limits.ts`. Las conversaciones no se guardan; para contar los
+mensajes se guarda un código irreversible en lugar de la dirección IP. El texto
+del pasajero sí se envía al servicio de IA, y los lugares que menciona, a
+Nominatim. La ubicación compartida no se envía a la IA.
 
 ## Publicación en Vercel
 
