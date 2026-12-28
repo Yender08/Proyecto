@@ -9,6 +9,7 @@ import { Card, ErrorText, Field, PageHeader, buttonClass, inputClass } from "@/c
 import { ArrowLeftIcon } from "@/components/icons";
 import { useLiveTrack } from "@/lib/useLiveTrack";
 import { polylineLengthMeters, type Point } from "@/lib/geo";
+import { apiRequest } from "@/lib/apiClient";
 import { snapPathToRoads } from "@/lib/snapToRoad";
 import type { StopDTO } from "@/lib/types";
 
@@ -20,6 +21,7 @@ interface RouteDetail {
   color: string;
   avgSpeedKmh: number;
   active: boolean;
+  canDelete: boolean;
   path: Point[];
   stops: StopDTO[];
 }
@@ -58,11 +60,15 @@ export default function EditarRutaPage({ params }: { params: Promise<{ id: strin
 
   async function load() {
     setLoading(true);
-    const res = await fetch(`/api/admin/routes/${id}`);
-    if (res.ok) {
-      const data = await res.json();
-      setRoute(data);
-      setDraftPath(data.path);
+    const result = await apiRequest<RouteDetail>(
+      `/api/admin/routes/${id}`,
+      "No se pudo cargar la ruta",
+    );
+    if (result.ok) {
+      setRoute(result.data);
+      setDraftPath(result.data.path);
+    } else {
+      setError(result.error);
     }
     setLoading(false);
   }
@@ -77,20 +83,23 @@ export default function EditarRutaPage({ params }: { params: Promise<{ id: strin
     if (!route) return;
     setSaving(true);
     setError(null);
-    const res = await fetch(`/api/admin/routes/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        name: route.name,
-        description: route.description,
-        color: route.color,
-        avgSpeedKmh: route.avgSpeedKmh,
-        active: route.active,
-      }),
-    });
+    const result = await apiRequest(
+      `/api/admin/routes/${id}`,
+      "No se pudieron guardar los cambios",
+      {
+        method: "PATCH",
+        body: {
+          name: route.name,
+          description: route.description,
+          color: route.color,
+          avgSpeedKmh: route.avgSpeedKmh,
+          active: route.active,
+        },
+      },
+    );
     setSaving(false);
-    if (!res.ok) {
-      setError("No se pudieron guardar los cambios");
+    if (!result.ok) {
+      setError(result.error);
       return;
     }
     load();
@@ -103,14 +112,13 @@ export default function EditarRutaPage({ params }: { params: Promise<{ id: strin
     }
     setSaving(true);
     setError(null);
-    const res = await fetch(`/api/admin/routes/${id}`, {
+    const result = await apiRequest(`/api/admin/routes/${id}`, "No se pudo guardar el trazado", {
       method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path: draftPath }),
+      body: { path: draftPath },
     });
     setSaving(false);
-    if (!res.ok) {
-      setError("No se pudo guardar el trazado");
+    if (!result.ok) {
+      setError(result.error);
       return;
     }
     setMode("view");
@@ -120,33 +128,58 @@ export default function EditarRutaPage({ params }: { params: Promise<{ id: strin
   async function confirmStop() {
     if (!pendingStop || !stopName.trim()) return;
     setSaving(true);
-    const res = await fetch(`/api/admin/routes/${id}/stops`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: stopName, lat: pendingStop[0], lng: pendingStop[1] }),
-    });
+    setError(null);
+    const result = await apiRequest(
+      `/api/admin/routes/${id}/stops`,
+      "No se pudo guardar la parada",
+      { method: "POST", body: { name: stopName, lat: pendingStop[0], lng: pendingStop[1] } },
+    );
     setSaving(false);
-    if (res.ok) {
-      setPendingStop(null);
-      setStopName("");
-      load();
+    if (!result.ok) {
+      setError(result.error);
+      return;
     }
+    setPendingStop(null);
+    setStopName("");
+    load();
   }
 
   async function deleteStop(stopId: string) {
     if (!confirm("¿Eliminar esta parada?")) return;
-    await fetch(`/api/admin/stops/${stopId}`, { method: "DELETE" });
+    setError(null);
+    const result = await apiRequest(
+      `/api/admin/stops/${stopId}`,
+      "No se pudo eliminar la parada",
+      { method: "DELETE" },
+    );
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
     load();
   }
 
   async function deleteRoute() {
-    if (!confirm(`¿Eliminar la ruta ${route?.code}? Esta acción no se puede deshacer.`)) return;
-    await fetch(`/api/admin/routes/${id}`, { method: "DELETE" });
+    if (!confirm(`¿Eliminar la ruta ${route?.code} y sus paradas? Esta acción no se puede deshacer.`)) return;
+    setError(null);
+    const result = await apiRequest(`/api/admin/routes/${id}`, "No se pudo eliminar la ruta", {
+      method: "DELETE",
+    });
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
     router.push("/admin/rutas");
   }
 
   if (loading) return <div className="p-8 text-sm text-slate-600">Cargando…</div>;
-  if (!route) return <div className="p-8 text-sm text-slate-600">Ruta no encontrada.</div>;
+  if (!route) {
+    return (
+      <div className="p-8">
+        <ErrorText>{error ?? "Ruta no encontrada"}</ErrorText>
+      </div>
+    );
+  }
 
   return (
     <div className="mx-auto max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
@@ -171,11 +204,15 @@ export default function EditarRutaPage({ params }: { params: Promise<{ id: strin
           route.stops.length === 1 ? "parada registrada" : "paradas registradas"
         }`}
         actions={
-          <button onClick={deleteRoute} className={buttonClass("danger")}>
-            Eliminar ruta
-          </button>
+          route.canDelete && (
+            <button onClick={deleteRoute} className={buttonClass("danger")}>
+              Eliminar ruta
+            </button>
+          )
         }
       />
+
+      {error && <ErrorText>{error}</ErrorText>}
 
       <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className="space-y-5">
@@ -378,7 +415,6 @@ export default function EditarRutaPage({ params }: { params: Promise<{ id: strin
             </div>
           </Card>
 
-          {error && <ErrorText>{error}</ErrorText>}
         </div>
 
         {/* En móvil el mapa va primero; en escritorio acompaña al desplazarse. */}

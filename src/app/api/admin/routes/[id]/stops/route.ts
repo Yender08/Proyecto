@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/requireAuth";
-import { projectPointToPath, type Point } from "@/lib/geo";
+import { apiErrorResponse } from "@/lib/apiError";
+import { resequenceStops } from "@/lib/stopOrder";
+import type { Point } from "@/lib/geo";
 
 export async function POST(
   req: Request,
@@ -25,33 +27,17 @@ export async function POST(
     return NextResponse.json({ error: "Ruta no encontrada" }, { status: 404 });
   }
 
-  const stop = await prisma.stop.create({
-    data: { name: body.name, lat: body.lat, lng: body.lng },
-  });
-
-  await prisma.routeStop.create({
-    data: { routeId, stopId: stop.id, sequence: 0 },
-  });
-
-  // Reordenar todas las paradas de la ruta según su posición real sobre el trazado.
-  const path = route.path as unknown as Point[];
-  const routeStops = await prisma.routeStop.findMany({
-    where: { routeId },
-    include: { stop: true },
-  });
-
-  const ordered = routeStops
-    .map((rs) => ({
-      id: rs.id,
-      fraction: projectPointToPath(path, [rs.stop.lat, rs.stop.lng]).fraction,
-    }))
-    .sort((a, b) => a.fraction - b.fraction);
-
-  await prisma.$transaction(
-    ordered.map((o, index) =>
-      prisma.routeStop.update({ where: { id: o.id }, data: { sequence: index } })
-    )
-  );
-
-  return NextResponse.json(stop, { status: 201 });
+  try {
+    const stop = await prisma.$transaction(async (tx) => {
+      const created = await tx.stop.create({
+        data: { name: body.name, lat: body.lat, lng: body.lng },
+      });
+      await tx.routeStop.create({ data: { routeId, stopId: created.id, sequence: 0 } });
+      await resequenceStops(tx, routeId, route.path as unknown as Point[]);
+      return created;
+    });
+    return NextResponse.json(stop, { status: 201 });
+  } catch (err) {
+    return apiErrorResponse(err);
+  }
 }

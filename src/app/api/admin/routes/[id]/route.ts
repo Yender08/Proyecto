@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
-import { requireSession } from "@/lib/requireAuth";
+import { requireAdmin, requireSession } from "@/lib/requireAuth";
+import { apiErrorResponse } from "@/lib/apiError";
+import { isValidPath, isValidSpeed } from "@/lib/routeInput";
+import { resequenceStops } from "@/lib/stopOrder";
 import type { Point } from "@/lib/geo";
 
 export async function GET(
@@ -28,6 +31,7 @@ export async function GET(
     color: route.color,
     avgSpeedKmh: route.avgSpeedKmh,
     active: route.active,
+    canDelete: auth.session.role === "ADMIN",
     path: route.path as unknown as Point[],
     stops: route.stops.map((rs) => ({
       id: rs.stop.id,
@@ -54,22 +58,57 @@ export async function PATCH(
   if (body.name !== undefined) data.name = body.name;
   if (body.description !== undefined) data.description = body.description;
   if (body.color !== undefined) data.color = body.color;
-  if (body.avgSpeedKmh !== undefined) data.avgSpeedKmh = Number(body.avgSpeedKmh);
+  if (body.avgSpeedKmh !== undefined) {
+    if (!isValidSpeed(body.avgSpeedKmh)) {
+      return NextResponse.json(
+        { error: "La velocidad promedio debe ser mayor que cero" },
+        { status: 400 }
+      );
+    }
+    data.avgSpeedKmh = body.avgSpeedKmh;
+  }
   if (body.active !== undefined) data.active = Boolean(body.active);
-  if (Array.isArray(body.path) && body.path.length >= 2) data.path = body.path;
+  if (body.path !== undefined) {
+    if (!isValidPath(body.path)) {
+      return NextResponse.json(
+        { error: "El trazado necesita al menos 2 puntos válidos" },
+        { status: 400 }
+      );
+    }
+    data.path = body.path;
+  }
 
-  const route = await prisma.route.update({ where: { id }, data });
-  return NextResponse.json(route);
+  try {
+    const route = await prisma.$transaction(async (tx) => {
+      const updated = await tx.route.update({ where: { id }, data });
+      // Con otro trazado, las paradas pueden quedar en otro orden.
+      if (data.path) await resequenceStops(tx, id, body.path);
+      return updated;
+    });
+    return NextResponse.json(route);
+  } catch (err) {
+    return apiErrorResponse(err, { notFound: "La ruta ya no existe" });
+  }
 }
 
 export async function DELETE(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const auth = await requireSession();
+  const auth = await requireAdmin();
   if ("error" in auth) return auth.error;
 
   const { id } = await params;
-  await prisma.route.delete({ where: { id } });
-  return NextResponse.json({ ok: true });
+  try {
+    await prisma.$transaction([
+      // Se van con la ruta las paradas que solo ella usa; las compartidas quedan.
+      prisma.stop.deleteMany({
+        where: { routes: { some: { routeId: id }, every: { routeId: id } } },
+      }),
+      prisma.route.delete({ where: { id } }),
+    ]);
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return apiErrorResponse(err, { notFound: "La ruta ya no existe" });
+  }
 }

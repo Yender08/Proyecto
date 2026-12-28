@@ -16,6 +16,7 @@ import {
   StopIcon,
   WalkIcon,
 } from "@/components/icons";
+import { apiRequest } from "@/lib/apiClient";
 import { formatDuration, formatDistance } from "@/lib/format";
 import type { Point } from "@/lib/geo";
 import type { TripPlanResult } from "@/lib/routing";
@@ -157,20 +158,19 @@ function HomePlanner() {
     setLoading(true);
     setError(null);
     setResult(null);
-    try {
-      const url = `/api/trip-plan?fromLat=${origin[0]}&fromLng=${origin[1]}&toLat=${destination[0]}&toLng=${destination[1]}`;
-      const res = await fetch(url);
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        setError(data.error ?? "No se encontró una ruta");
-        return;
-      }
-      setResult(await res.json());
-      setEditing(false);
-      setSheetOpen(false);
-    } finally {
-      setLoading(false);
+    const url = `/api/trip-plan?fromLat=${origin[0]}&fromLng=${origin[1]}&toLat=${destination[0]}&toLng=${destination[1]}`;
+    const response = await apiRequest<TripPlanResult>(
+      url,
+      "No se pudo calcular el viaje. Intenta de nuevo.",
+    );
+    setLoading(false);
+    if (!response.ok) {
+      setError(response.error);
+      return;
     }
+    setResult(response.data);
+    setEditing(false);
+    setSheetOpen(false);
   }
 
   const pickLabel = pickMode === "origin" ? "origen" : "destino";

@@ -25,17 +25,3 @@ export interface StopDTO {
   lng: number;
   sequence?: number;
 }
-
-export interface IncidentDTO {
-  id: string;
-  type: "ACCIDENTE" | "AVERIA" | "TRAFICO" | "DESVIO" | "OTRO";
-  status: "ABIERTA" | "EN_ATENCION" | "RESUELTA";
-  description: string;
-  lat: number;
-  lng: number;
-  routeId: string | null;
-  routeCode: string | null;
-  vehicleId: string | null;
-  createdAt: string;
-  resolvedAt: string | null;
-}

@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { DataTable, PageHeader, badgeClass, buttonClass } from "@/components/ui";
+import { DataTable, ErrorText, PageHeader, badgeClass, buttonClass } from "@/components/ui";
 import { PlusIcon } from "@/components/icons";
+import { apiRequest } from "@/lib/apiClient";
 
 interface RouteRow {
   id: string;
@@ -12,21 +13,21 @@ interface RouteRow {
   color: string;
   active: boolean;
   stopCount: number;
-  vehicleCount: number;
-  activeVehicleCount: number;
 }
 
 export default function AdminRutasPage() {
   const [routes, setRoutes] = useState<RouteRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/admin/routes")
-      .then((r) => r.json())
-      .then((data) => {
-        setRoutes(data);
+    apiRequest<RouteRow[]>("/api/admin/routes", "No se pudieron cargar las rutas").then(
+      (result) => {
+        if (result.ok) setRoutes(result.data);
+        else setError(result.error);
         setLoading(false);
-      });
+      },
+    );
   }, []);
 
   return (
@@ -42,11 +43,13 @@ export default function AdminRutasPage() {
         }
       />
 
+      {error && <ErrorText>{error}</ErrorText>}
+
       <DataTable
-        columns={["Ruta", "Paradas", "Unidades activas", "Total unidades", "Estado"]}
+        columns={["Ruta", "Paradas", "Estado"]}
         loading={loading}
         empty={routes.length === 0}
-        emptyText="Aún no hay rutas registradas."
+        emptyText={error ? "No se pudieron mostrar las rutas." : "Aún no hay rutas registradas."}
       >
         {routes.map((r) => (
           <tr key={r.id} className="hover:bg-slate-50">
@@ -64,8 +67,6 @@ export default function AdminRutasPage() {
               </Link>
             </td>
             <td className="tabular-nums">{r.stopCount}</td>
-            <td className="font-medium tabular-nums text-emerald-700">{r.activeVehicleCount}</td>
-            <td className="tabular-nums">{r.vehicleCount}</td>
             <td>
               <span className={badgeClass(r.active ? "success" : "neutral")}>
                 {r.active ? "Activa" : "Inactiva"}

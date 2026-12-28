@@ -22,12 +22,21 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Credenciales inválidas" }, { status: 401 });
   }
 
-  const token = signSession({
-    sub: user.id,
-    email: user.email,
-    name: user.name,
-    role: user.role,
-  });
+  let token: string;
+  try {
+    token = signSession({
+      sub: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+    });
+  } catch (err) {
+    console.error(err);
+    return NextResponse.json(
+      { error: "El servidor no está configurado para iniciar sesión. Avisa al administrador." },
+      { status: 500 }
+    );
+  }
 
   const res = NextResponse.json({
     id: user.id,

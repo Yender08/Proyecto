@@ -10,12 +10,12 @@ export const maxDuration = 60;
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const fromLat = Number(searchParams.get("fromLat"));
-  const fromLng = Number(searchParams.get("fromLng"));
-  const toLat = Number(searchParams.get("toLat"));
-  const toLng = Number(searchParams.get("toLng"));
+  // parseFloat y no Number: Number(null) es 0 y un parámetro ausente pasaría por válido.
+  const [fromLat, fromLng, toLat, toLng] = ["fromLat", "fromLng", "toLat", "toLng"].map((key) =>
+    parseFloat(searchParams.get(key) ?? "")
+  );
 
-  if ([fromLat, fromLng, toLat, toLng].some((n) => Number.isNaN(n))) {
+  if ([fromLat, fromLng, toLat, toLng].some((n) => !Number.isFinite(n))) {
     return NextResponse.json(
       { error: "Parámetros fromLat/fromLng/toLat/toLng inválidos" },
       { status: 400 }

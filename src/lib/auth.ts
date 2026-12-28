@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import { cookies } from "next/headers";
+import { getJwtSecret } from "./jwtSecret";
 
-const JWT_SECRET = process.env.JWT_SECRET ?? "dev-secret";
 export const SESSION_COOKIE = "mvb_session";
 
 export interface SessionPayload {
@@ -12,12 +12,12 @@ export interface SessionPayload {
 }
 
 export function signSession(payload: SessionPayload): string {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: "12h" });
+  return jwt.sign(payload, getJwtSecret(), { expiresIn: "12h" });
 }
 
 export function verifySession(token: string): SessionPayload | null {
   try {
-    return jwt.verify(token, JWT_SECRET) as SessionPayload;
+    return jwt.verify(token, getJwtSecret()) as SessionPayload;
   } catch {
     return null;
   }

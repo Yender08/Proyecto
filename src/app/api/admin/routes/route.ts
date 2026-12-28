@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
 import { requireSession } from "@/lib/requireAuth";
+import { apiErrorResponse } from "@/lib/apiError";
+import { isValidPath, isValidSpeed } from "@/lib/routeInput";
 import type { Point } from "@/lib/geo";
 
 export async function GET() {
@@ -9,8 +11,7 @@ export async function GET() {
 
   const routes = await prisma.route.findMany({
     include: {
-      _count: { select: { vehicles: true, stops: true } },
-      vehicles: { select: { status: true } },
+      _count: { select: { stops: true } },
     },
     orderBy: { code: "asc" },
   });
@@ -25,8 +26,6 @@ export async function GET() {
       active: r.active,
       avgSpeedKmh: r.avgSpeedKmh,
       stopCount: r._count.stops,
-      vehicleCount: r._count.vehicles,
-      activeVehicleCount: r.vehicles.filter((v) => v.status === "ACTIVE").length,
     }))
   );
 }
@@ -36,25 +35,36 @@ export async function POST(req: Request) {
   if ("error" in auth) return auth.error;
 
   const body = await req.json().catch(() => null);
-  const path = body?.path as [number, number][] | undefined;
+  const path: unknown = body?.path;
 
-  if (!body?.code || !body?.name || !Array.isArray(path) || path.length < 2) {
+  if (!body?.code || !body?.name || !isValidPath(path)) {
     return NextResponse.json(
       { error: "code, name y un trazado (path) con al menos 2 puntos son requeridos" },
       { status: 400 }
     );
   }
 
-  const route = await prisma.route.create({
-    data: {
-      code: body.code,
-      name: body.name,
-      description: body.description || null,
-      color: body.color || "#2563eb",
-      avgSpeedKmh: body.avgSpeedKmh ?? 18,
-      path,
-    },
-  });
+  const avgSpeedKmh = body.avgSpeedKmh ?? 18;
+  if (!isValidSpeed(avgSpeedKmh)) {
+    return NextResponse.json(
+      { error: "La velocidad promedio debe ser mayor que cero" },
+      { status: 400 }
+    );
+  }
 
-  return NextResponse.json(route, { status: 201 });
+  try {
+    const route = await prisma.route.create({
+      data: {
+        code: body.code,
+        name: body.name,
+        description: body.description || null,
+        color: body.color || "#2563eb",
+        avgSpeedKmh,
+        path,
+      },
+    });
+    return NextResponse.json(route, { status: 201 });
+  } catch (err) {
+    return apiErrorResponse(err, { duplicate: `Ya existe una ruta con el código ${body.code}` });
+  }
 }

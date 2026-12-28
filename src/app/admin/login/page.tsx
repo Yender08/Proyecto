@@ -6,6 +6,7 @@ import Link from "next/link";
 import BrandMark from "@/components/BrandMark";
 import { ErrorText, Field, buttonClass, inputClass } from "@/components/ui";
 import { ArrowLeftIcon } from "@/components/icons";
+import { apiRequest } from "@/lib/apiClient";
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -18,15 +19,13 @@ export default function AdminLoginPage() {
     e.preventDefault();
     setLoading(true);
     setError(null);
-    const res = await fetch("/api/auth/login", {
+    const result = await apiRequest("/api/auth/login", "No se pudo iniciar sesión", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password }),
+      body: { email, password },
     });
     setLoading(false);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error ?? "No se pudo iniciar sesión");
+    if (!result.ok) {
+      setError(result.error);
       return;
     }
     router.push("/admin");

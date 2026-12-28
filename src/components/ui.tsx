@@ -35,8 +35,6 @@ export function buttonClass(
 export const inputClass =
   "w-full min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-500 transition-colors hover:border-slate-400 focus:border-brand-600 focus:outline-none focus:ring-3 focus:ring-brand-600/15";
 
-export const selectClass = clsx(inputClass, "select-chevron pr-8");
-
 /** Botón flotante sobre el mapa, según el tema del mapa. */
 export function mapControlClass(dark: boolean) {
   return clsx(
@@ -61,36 +59,6 @@ export function badgeClass(tone: Tone, className?: string) {
     "inline-flex items-center rounded-md px-2 py-1 text-xs font-medium ring-1 ring-inset",
     TONES[tone],
     className,
-  );
-}
-
-/** Selector con aspecto de etiqueta de estado, para cambiarlo desde una tabla. */
-export function StatusSelect<T extends string>({
-  value,
-  options,
-  tone,
-  label,
-  onChange,
-}: {
-  value: T;
-  options: Record<T, string>;
-  tone: Tone;
-  label: string;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <select
-      value={value}
-      aria-label={label}
-      onChange={(e) => onChange(e.target.value as T)}
-      className={badgeClass(tone, "focus-ring select-chevron min-h-8 cursor-pointer pr-7")}
-    >
-      {(Object.entries(options) as [T, string][]).map(([v, text]) => (
-        <option key={v} value={v}>
-          {text}
-        </option>
-      ))}
-    </select>
   );
 }
 

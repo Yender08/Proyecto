@@ -9,6 +9,7 @@ import { Card, ErrorText, Field, PageHeader, buttonClass, inputClass } from "@/c
 import { ArrowLeftIcon } from "@/components/icons";
 import { useLiveTrack } from "@/lib/useLiveTrack";
 import { polylineLengthMeters, type Point } from "@/lib/geo";
+import { apiRequest } from "@/lib/apiClient";
 import { snapPathToRoads } from "@/lib/snapToRoad";
 import type { RouteGeometryDTO } from "@/lib/types";
 
@@ -55,10 +56,10 @@ export default function NuevaRutaPage() {
   }
 
   useEffect(() => {
-    fetch("/api/admin/routes")
-      .then((r) => r.json())
-      .then(setExistingRoutes)
-      .catch(() => {});
+    // Solo son una referencia de fondo: si no cargan, igual se puede trazar.
+    apiRequest<RouteGeometryDTO[]>("/api/admin/routes", "").then((result) => {
+      if (result.ok) setExistingRoutes(result.data);
+    });
   }, []);
 
   function undoLastPoint() {
@@ -77,19 +78,17 @@ export default function NuevaRutaPage() {
       return;
     }
     setSaving(true);
-    const res = await fetch("/api/admin/routes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...form, path }),
-    });
+    const result = await apiRequest<{ id: string }>(
+      "/api/admin/routes",
+      "No se pudo crear la ruta",
+      { method: "POST", body: { ...form, path } },
+    );
     setSaving(false);
-    if (!res.ok) {
-      const data = await res.json().catch(() => ({}));
-      setError(data.error ?? "No se pudo crear la ruta");
+    if (!result.ok) {
+      setError(result.error);
       return;
     }
-    const created = await res.json();
-    router.push(`/admin/rutas/${created.id}`);
+    router.push(`/admin/rutas/${result.data.id}`);
   }
 
   return (

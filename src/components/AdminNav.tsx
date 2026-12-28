@@ -3,8 +3,6 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  AlertIcon,
-  BusIcon,
   DashboardIcon,
   ExternalIcon,
   LogoutIcon,
@@ -13,9 +11,7 @@ import {
 
 const ADMIN_LINKS = [
   { href: "/admin", label: "Panel general", icon: DashboardIcon, exact: true },
-  { href: "/admin/vehiculos", label: "Flota", icon: BusIcon },
   { href: "/admin/rutas", label: "Rutas", icon: RouteIcon },
-  { href: "/admin/incidentes", label: "Incidencias", icon: AlertIcon },
 ];
 
 const ROLE_LABEL: Record<string, string> = {

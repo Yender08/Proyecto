@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jwtVerify } from "jose";
+import { getJwtSecret } from "@/lib/jwtSecret";
 
-const JWT_SECRET = new TextEncoder().encode(process.env.JWT_SECRET ?? "dev-secret");
 const SESSION_COOKIE = "mvb_session";
 
 export async function middleware(req: NextRequest) {
@@ -17,7 +17,7 @@ export async function middleware(req: NextRequest) {
       return NextResponse.redirect(new URL("/admin/login", req.url));
     }
     try {
-      await jwtVerify(token, JWT_SECRET);
+      await jwtVerify(token, new TextEncoder().encode(getJwtSecret()));
     } catch {
       return NextResponse.redirect(new URL("/admin/login", req.url));
     }
