@@ -40,7 +40,30 @@ model User {
   name         String
   passwordHash String
   role         Role     @default(OPERATOR)
+  // Una cuenta desactivada no puede entrar, pero conserva su historial.
+  active       Boolean  @default(true)
+  // Las sesiones iniciadas antes de esta fecha dejan de valer.
+  sessionsValidFrom DateTime?
   createdAt    DateTime @default(now())
+  activity     ActivityLog[]
+}
+
+// Inicios de sesión y cambios hechos en el panel. Guarda una copia del nombre
+// y el correo para que el historial se entienda aunque la cuenta cambie.
+model ActivityLog {
+  id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  userName  String
+  userEmail String
+  action    String
+  detail    String?
+  ip        String?
+  location  String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
 }
 
 model Route {

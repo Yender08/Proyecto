@@ -74,7 +74,7 @@ async function main() {
   await prisma.user.upsert({
     where: { email },
     create: { email, name, passwordHash, role: "ADMIN" },
-    update: { passwordHash, role: "ADMIN" },
+    update: { passwordHash, role: "ADMIN", active: true, sessionsValidFrom: new Date() },
   });
   console.log(`Listo: ${email} es administrador.`);
 }

@@ -71,6 +71,11 @@ export default function AdminLoginPage() {
           <button type="submit" disabled={loading} className={buttonClass("primary", "md", "w-full")}>
             {loading ? "Ingresando…" : "Ingresar"}
           </button>
+
+          <p className="text-xs text-slate-500">
+            Por seguridad se registran los accesos, con su dirección IP y localidad aproximada, y
+            los cambios hechos en el panel.
+          </p>
         </form>
 
         <Link

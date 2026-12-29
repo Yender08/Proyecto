@@ -1,10 +1,10 @@
 import { redirect } from "next/navigation";
-import { getSession } from "@/lib/auth";
+import { getCurrentSession } from "@/lib/requireAuth";
 import AdminSidebar from "@/components/AdminSidebar";
 import AdminMobileTopBar from "@/components/AdminMobileTopBar";
 
 export default async function AdminDashboardLayout({ children }: { children: React.ReactNode }) {
-  const session = await getSession();
+  const session = await getCurrentSession();
   if (!session) redirect("/admin/login");
 
   return (

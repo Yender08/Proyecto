@@ -7,7 +7,7 @@
     "build": "prisma db push --skip-generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test tests/geo.test.ts tests/planner.test.ts tests/api-helpers.test.ts tests/session.test.ts tests/chat.test.ts",
+    "test": "tsx --test tests/geo.test.ts tests/planner.test.ts tests/api-helpers.test.ts tests/session.test.ts tests/chat.test.ts tests/users.test.ts",
     "db:push": "prisma db push",
     "admin:create": "tsx prisma/create-admin.ts",
     "db:reset": "tsx prisma/reset-transit-data.ts",

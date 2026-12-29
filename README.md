@@ -21,12 +21,17 @@ mantiene la red desde un panel administrativo.
   se graba por GPS, y se puede ajustar a las calles.
 - Paradas: agregar, renombrar y eliminar sobre el mapa de cada ruta. Al eliminar una ruta
   se eliminan también sus paradas.
+- Usuarios: crear operadores, cambiarles la contraseña y desactivarlos.
+- Actividad: inicios de sesión y cambios de cada persona, con fecha, IP y localidad
+  aproximada. La localidad la calcula Vercel a partir de la IP; en tu PC no aparece.
 
 | Acción | Administrador | Operador |
 | --- | --- | --- |
 | Crear y editar rutas y paradas | Sí | Sí |
 | Renombrar y eliminar paradas | Sí | Sí |
 | Eliminar rutas | Sí | No |
+| Crear, activar y desactivar operadores | Sí | No |
+| Ver la actividad del personal | Sí | No |
 
 ## Tecnologías
 

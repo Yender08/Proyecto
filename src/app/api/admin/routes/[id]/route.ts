@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { actor, logActivity } from "@/lib/activity";
+import { describeRouteChanges } from "@/lib/activityTypes";
 import { requireAdmin, requireSession } from "@/lib/requireAuth";
 import { apiErrorResponse } from "@/lib/apiError";
 import { isValidPath, isValidSpeed } from "@/lib/routeInput";
@@ -79,12 +81,17 @@ export async function PATCH(
   }
 
   try {
-    const route = await prisma.$transaction(async (tx) => {
+    const [before, route] = await prisma.$transaction(async (tx) => {
+      const previous = await tx.route.findUniqueOrThrow({ where: { id } });
       const updated = await tx.route.update({ where: { id }, data });
       // Con otro trazado, las paradas pueden quedar en otro orden.
       if (data.path) await resequenceStops(tx, id, body.path);
-      return updated;
+      return [previous, updated] as const;
     });
+    const changes = describeRouteChanges(before, route);
+    if (changes) {
+      await logActivity(req, actor(auth.session), "ROUTE_UPDATED", `${route.code} · ${changes}`);
+    }
     return NextResponse.json(route);
   } catch (err) {
     return apiErrorResponse(err, { notFound: "La ruta ya no existe" });
@@ -92,7 +99,7 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireAdmin();
@@ -100,13 +107,14 @@ export async function DELETE(
 
   const { id } = await params;
   try {
-    await prisma.$transaction([
+    const [, route] = await prisma.$transaction([
       // Se van con la ruta las paradas que solo ella usa; las compartidas quedan.
       prisma.stop.deleteMany({
         where: { routes: { some: { routeId: id }, every: { routeId: id } } },
       }),
       prisma.route.delete({ where: { id } }),
     ]);
+    await logActivity(req, actor(auth.session), "ROUTE_DELETED", `${route.code} · ${route.name}`);
     return NextResponse.json({ ok: true });
   } catch (err) {
     return apiErrorResponse(err, { notFound: "La ruta ya no existe" });

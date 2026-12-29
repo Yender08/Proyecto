@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { actor, logActivity } from "@/lib/activity";
 import { requireSession } from "@/lib/requireAuth";
 import { apiErrorResponse } from "@/lib/apiError";
 
@@ -18,7 +19,11 @@ export async function PATCH(
   }
 
   try {
+    const before = await prisma.stop.findUniqueOrThrow({ where: { id } });
     const stop = await prisma.stop.update({ where: { id }, data: { name } });
+    if (before.name !== name) {
+      await logActivity(req, actor(auth.session), "STOP_RENAMED", `${before.name} → ${name}`);
+    }
     return NextResponse.json(stop);
   } catch (err) {
     return apiErrorResponse(err, { notFound: "La parada ya no existe" });
@@ -26,7 +31,7 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _req: Request,
+  req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const auth = await requireSession();
@@ -34,7 +39,17 @@ export async function DELETE(
 
   const { id } = await params;
   try {
-    await prisma.stop.delete({ where: { id } });
+    const stop = await prisma.stop.delete({
+      where: { id },
+      include: { routes: { select: { route: { select: { code: true } } } } },
+    });
+    const codes = stop.routes.map((r) => r.route.code).join(", ");
+    await logActivity(
+      req,
+      actor(auth.session),
+      "STOP_DELETED",
+      codes ? `${stop.name} (ruta ${codes})` : stop.name,
+    );
     return NextResponse.json({ ok: true });
   } catch (err) {
     return apiErrorResponse(err, { notFound: "La parada ya no existe" });

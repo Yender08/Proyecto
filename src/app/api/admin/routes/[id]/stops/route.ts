@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { actor, logActivity } from "@/lib/activity";
 import { requireSession } from "@/lib/requireAuth";
 import { apiErrorResponse } from "@/lib/apiError";
 import { resequenceStops } from "@/lib/stopOrder";
@@ -36,6 +37,7 @@ export async function POST(
       await resequenceStops(tx, routeId, route.path as unknown as Point[]);
       return created;
     });
+    await logActivity(req, actor(auth.session), "STOP_CREATED", `${stop.name} (ruta ${route.code})`);
     return NextResponse.json(stop, { status: 201 });
   } catch (err) {
     return apiErrorResponse(err);

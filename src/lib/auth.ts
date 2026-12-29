@@ -9,6 +9,8 @@ export interface SessionPayload {
   email: string;
   name: string;
   role: "ADMIN" | "OPERATOR";
+  /** Segundo en que se firmó; lo agrega jsonwebtoken. */
+  iat?: number;
 }
 
 export function signSession(payload: SessionPayload): string {

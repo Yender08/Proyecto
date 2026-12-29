@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { actor, logActivity } from "@/lib/activity";
 import { requireSession } from "@/lib/requireAuth";
 import { apiErrorResponse } from "@/lib/apiError";
 import { isValidPath, isValidSpeed } from "@/lib/routeInput";
@@ -63,6 +64,7 @@ export async function POST(req: Request) {
         path,
       },
     });
+    await logActivity(req, actor(auth.session), "ROUTE_CREATED", `${route.code} · ${route.name}`);
     return NextResponse.json(route, { status: 201 });
   } catch (err) {
     return apiErrorResponse(err, { duplicate: `Ya existe una ruta con el código ${body.code}` });

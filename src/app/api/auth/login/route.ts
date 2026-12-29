@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db";
+import { logActivity } from "@/lib/activity";
 import { signSession, SESSION_COOKIE } from "@/lib/auth";
 
 export async function POST(req: Request) {
@@ -19,7 +20,16 @@ export async function POST(req: Request) {
 
   const valid = await bcrypt.compare(password, user.passwordHash);
   if (!valid) {
+    await logActivity(req, user, "LOGIN_FAILED");
     return NextResponse.json({ error: "Credenciales inválidas" }, { status: 401 });
+  }
+
+  if (!user.active) {
+    await logActivity(req, user, "LOGIN_FAILED", "Cuenta desactivada");
+    return NextResponse.json(
+      { error: "Tu cuenta está desactivada. Habla con un administrador." },
+      { status: 403 }
+    );
   }
 
   let token: string;
@@ -37,6 +47,8 @@ export async function POST(req: Request) {
       { status: 500 }
     );
   }
+
+  await logActivity(req, user, "LOGIN");
 
   const res = NextResponse.json({
     id: user.id,

@@ -3,15 +3,19 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ActivityIcon,
   DashboardIcon,
   ExternalIcon,
   LogoutIcon,
   RouteIcon,
+  UsersIcon,
 } from "@/components/icons";
 
 const ADMIN_LINKS = [
   { href: "/admin", label: "Panel general", icon: DashboardIcon, exact: true },
   { href: "/admin/rutas", label: "Rutas", icon: RouteIcon },
+  { href: "/admin/usuarios", label: "Usuarios", icon: UsersIcon, adminOnly: true },
+  { href: "/admin/actividad", label: "Actividad", icon: ActivityIcon, adminOnly: true },
 ];
 
 const ROLE_LABEL: Record<string, string> = {
@@ -44,7 +48,7 @@ export default function AdminNav({
   return (
     <>
       <nav aria-label="Panel de operación" className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
-        {ADMIN_LINKS.map(({ href, label, icon: LinkIcon, exact }) => {
+        {ADMIN_LINKS.filter((l) => !l.adminOnly || role === "ADMIN").map(({ href, label, icon: LinkIcon, exact }) => {
           const active = exact ? pathname === href : pathname.startsWith(href);
           return (
             <Link
